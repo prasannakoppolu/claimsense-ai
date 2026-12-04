@@ -1,0 +1,73 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "doc_id": {
+      "pattern": "^DOC-[A-Z0-9-]+$",
+      "title": "Doc Id",
+      "type": "string"
+    },
+    "claim_id": {
+      "pattern": "^CLM-\\d{4}$",
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "FNOL",
+        "POLICE_REPORT",
+        "REPAIR_ESTIMATE",
+        "PHOTOS",
+        "WITNESS_STATEMENT",
+        "THIRD_PARTY_DETAILS",
+        "MEDICAL_NOTE",
+        "MECHANIC_REPORT",
+        "TOW_RECEIPT",
+        "FINANCE_LETTER",
+        "WEATHER_REPORT",
+        "DRIVER_LICENSE_SUMMARY"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "text": {
+      "maxLength": 50000,
+      "title": "Text",
+      "type": "string"
+    },
+    "metadata": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Metadata"
+    },
+    "trust": {
+      "const": "untrusted",
+      "default": "untrusted",
+      "title": "Trust",
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true,
+      "default": true,
+      "title": "Synthetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "doc_id",
+    "claim_id",
+    "type",
+    "text"
+  ],
+  "title": "Document",
+  "type": "object"
+}

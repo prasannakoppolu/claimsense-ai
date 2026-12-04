@@ -1,0 +1,69 @@
+{
+  "$defs": {
+    "EvidenceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "excerpt"
+      ],
+      "title": "EvidenceCitation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "verdict": {
+      "enum": [
+        "COVERED",
+        "NOT_COVERED",
+        "AMBIGUOUS"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "applicable_clause_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Applicable Clause Ids",
+      "type": "array"
+    },
+    "exclusion_clause_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Exclusion Clause Ids",
+      "type": "array"
+    },
+    "reasoning": {
+      "title": "Reasoning",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceCitation"
+      },
+      "title": "Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "verdict",
+    "applicable_clause_ids",
+    "exclusion_clause_ids",
+    "reasoning",
+    "evidence"
+  ],
+  "title": "CoverageJudgment",
+  "type": "object"
+}

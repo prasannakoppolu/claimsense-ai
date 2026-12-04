@@ -1,0 +1,279 @@
+{
+  "$defs": {
+    "AttributedJudgment": {
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "enum": [
+            "coverage",
+            "consistency",
+            "exposure"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "source": {
+          "const": "model",
+          "default": "model",
+          "title": "Source",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "verdict": {
+          "title": "Verdict",
+          "type": "string"
+        },
+        "reasoning": {
+          "title": "Reasoning",
+          "type": "string"
+        },
+        "clause_citations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Clause Citations",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceCitation"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "citations_verified": {
+          "title": "Citations Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dimension",
+        "model_id",
+        "prompt_version",
+        "verdict",
+        "reasoning",
+        "clause_citations",
+        "evidence",
+        "citations_verified"
+      ],
+      "title": "AttributedJudgment",
+      "type": "object"
+    },
+    "DeterministicFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "deterministic",
+          "default": "deterministic",
+          "title": "Source",
+          "type": "string"
+        },
+        "policy_in_force": {
+          "title": "Policy In Force",
+          "type": "boolean"
+        },
+        "deductible_applied": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+              "type": "string"
+            }
+          ],
+          "title": "Deductible Applied"
+        },
+        "net_payable_if_covered": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+              "type": "string"
+            }
+          ],
+          "title": "Net Payable If Covered"
+        },
+        "total_loss": {
+          "title": "Total Loss",
+          "type": "boolean"
+        },
+        "exceeds_authority": {
+          "title": "Exceeds Authority",
+          "type": "boolean"
+        },
+        "injury_flag": {
+          "title": "Injury Flag",
+          "type": "boolean"
+        },
+        "authority_limit": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+              "type": "string"
+            }
+          ],
+          "title": "Authority Limit"
+        },
+        "total_loss_ratio": {
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Total Loss Ratio",
+          "type": "number"
+        }
+      },
+      "required": [
+        "policy_in_force",
+        "deductible_applied",
+        "net_payable_if_covered",
+        "total_loss",
+        "exceeds_authority",
+        "injury_flag",
+        "authority_limit",
+        "total_loss_ratio"
+      ],
+      "title": "DeterministicFacts",
+      "type": "object"
+    },
+    "EvidenceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "excerpt"
+      ],
+      "title": "EvidenceCitation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "claim_id": {
+      "pattern": "^CLM-\\d{4}$",
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "run_id": {
+      "format": "uuid",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "requested_by": {
+      "pattern": "^(ADJ|SUP)-\\d{3}$",
+      "title": "Requested By",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "APPROVE",
+        "DENY",
+        "REFER_SIU",
+        "ESCALATE"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "outcome_source": {
+      "enum": [
+        "model",
+        "deterministic",
+        "deterministic_fallback"
+      ],
+      "title": "Outcome Source",
+      "type": "string"
+    },
+    "fallback_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Fallback Reason"
+    },
+    "deterministic": {
+      "$ref": "#/$defs/DeterministicFacts"
+    },
+    "judgments": {
+      "items": {
+        "$ref": "#/$defs/AttributedJudgment"
+      },
+      "title": "Judgments",
+      "type": "array"
+    },
+    "reasoning_summary": {
+      "maxLength": 4000,
+      "title": "Reasoning Summary",
+      "type": "string"
+    },
+    "status": {
+      "const": "DRAFT_PENDING_ADJUSTER",
+      "default": "DRAFT_PENDING_ADJUSTER",
+      "title": "Status",
+      "type": "string"
+    },
+    "requires_adjuster_confirmation": {
+      "const": true,
+      "default": true,
+      "title": "Requires Adjuster Confirmation",
+      "type": "boolean"
+    },
+    "draft_id": {
+      "format": "uuid",
+      "title": "Draft Id",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "latency_ms": {
+      "minimum": 0,
+      "title": "Latency Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "claim_id",
+    "run_id",
+    "requested_by",
+    "outcome",
+    "outcome_source",
+    "fallback_reason",
+    "deterministic",
+    "judgments",
+    "reasoning_summary",
+    "draft_id",
+    "created_at",
+    "latency_ms"
+  ],
+  "title": "DecisionResponse",
+  "type": "object"
+}

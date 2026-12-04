@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "ClaimSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "claim_id": {
+          "pattern": "^CLM-\\d{4}$",
+          "title": "Claim Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "OPEN",
+            "DRAFT_PENDING_ADJUSTER",
+            "CONFIRMED",
+            "CLOSED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "loss_type": {
+          "enum": [
+            "COLLISION",
+            "GLASS",
+            "THEFT",
+            "WEATHER",
+            "MECHANICAL",
+            "VANDALISM",
+            "FIRE"
+          ],
+          "title": "Loss Type",
+          "type": "string"
+        },
+        "assigned_adjuster": {
+          "pattern": "^(ADJ|SUP)-\\d{3}$",
+          "title": "Assigned Adjuster",
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim_id",
+        "status",
+        "loss_type",
+        "assigned_adjuster"
+      ],
+      "title": "ClaimSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ClaimSummary"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "ClaimList",
+  "type": "object"
+}

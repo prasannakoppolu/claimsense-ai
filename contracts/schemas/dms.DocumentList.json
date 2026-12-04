@@ -1,0 +1,84 @@
+{
+  "$defs": {
+    "DocumentMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "pattern": "^DOC-[A-Z0-9-]+$",
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "claim_id": {
+          "pattern": "^CLM-\\d{4}$",
+          "title": "Claim Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "FNOL",
+            "POLICE_REPORT",
+            "REPAIR_ESTIMATE",
+            "PHOTOS",
+            "WITNESS_STATEMENT",
+            "THIRD_PARTY_DETAILS",
+            "MEDICAL_NOTE",
+            "MECHANIC_REPORT",
+            "TOW_RECEIPT",
+            "FINANCE_LETTER",
+            "WEATHER_REPORT",
+            "DRIVER_LICENSE_SUMMARY"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "maximum": 5000000,
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "doc_id",
+        "claim_id",
+        "type",
+        "received_at",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "DocumentMeta",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "claim_id": {
+      "pattern": "^CLM-\\d{4}$",
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/DocumentMeta"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "claim_id",
+    "items"
+  ],
+  "title": "DocumentList",
+  "type": "object"
+}

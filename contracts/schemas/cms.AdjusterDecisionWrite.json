@@ -1,0 +1,73 @@
+{
+  "additionalProperties": false,
+  "description": "Body of POST /cms/claims/{claim_id}/adjuster-decision. Written only by a licensed adjuster.\n\nHeader ``Idempotency-Key`` MUST equal ``str(confirmation_id)``.",
+  "properties": {
+    "confirmation_id": {
+      "format": "uuid",
+      "title": "Confirmation Id",
+      "type": "string"
+    },
+    "claim_id": {
+      "pattern": "^CLM-\\d{4}$",
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "draft_id": {
+      "format": "uuid",
+      "title": "Draft Id",
+      "type": "string"
+    },
+    "adjuster_id": {
+      "pattern": "^(ADJ|SUP)-\\d{3}$",
+      "title": "Adjuster Id",
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "CONFIRM",
+        "OVERRIDE"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "final_outcome": {
+      "enum": [
+        "APPROVE",
+        "DENY",
+        "REFER_SIU",
+        "ESCALATE"
+      ],
+      "title": "Final Outcome",
+      "type": "string"
+    },
+    "override_reason": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Override Reason"
+    },
+    "decided_at": {
+      "format": "date-time",
+      "title": "Decided At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "confirmation_id",
+    "claim_id",
+    "draft_id",
+    "adjuster_id",
+    "action",
+    "final_outcome",
+    "decided_at"
+  ],
+  "title": "AdjusterDecisionWrite",
+  "type": "object"
+}

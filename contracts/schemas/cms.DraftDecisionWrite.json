@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "DecisionCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "clause",
+            "document"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref_id": {
+          "anyOf": [
+            {
+              "pattern": "^(PM-\\d+\\.\\d+|END-[A-Z]+)$",
+              "type": "string"
+            },
+            {
+              "pattern": "^DOC-[A-Z0-9-]+$",
+              "type": "string"
+            }
+          ],
+          "title": "Ref Id"
+        },
+        "excerpt": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ref_id"
+      ],
+      "title": "DecisionCitation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Body of PUT /cms/claims/{claim_id}/draft-decision.\n\nHeader ``Idempotency-Key`` MUST equal ``str(run_id)``.",
+  "properties": {
+    "claim_id": {
+      "pattern": "^CLM-\\d{4}$",
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "run_id": {
+      "format": "uuid",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "APPROVE",
+        "DENY",
+        "REFER_SIU",
+        "ESCALATE"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "outcome_source": {
+      "enum": [
+        "model",
+        "deterministic",
+        "deterministic_fallback"
+      ],
+      "title": "Outcome Source",
+      "type": "string"
+    },
+    "reasoning_summary": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Reasoning Summary",
+      "type": "string"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/DecisionCitation"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "net_payable_if_covered": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Net Payable If Covered"
+    },
+    "model_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Id"
+    },
+    "prompt_version": {
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true,
+      "default": true,
+      "title": "Synthetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "claim_id",
+    "run_id",
+    "outcome",
+    "outcome_source",
+    "reasoning_summary",
+    "citations",
+    "net_payable_if_covered",
+    "model_id",
+    "prompt_version",
+    "created_at"
+  ],
+  "title": "DraftDecisionWrite",
+  "type": "object"
+}

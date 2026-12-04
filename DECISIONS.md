@@ -76,3 +76,81 @@ Append-only. Each entry has a date, a status, the decision, the reason, and the 
 
 **Alternatives considered.**
 - *Use historical SIU referrals as labels.* Dropped: they inherit the threshold bias, and in any case only synthetic data is allowed.
+
+---
+
+## ADR-007 — Host on ECS Fargate behind an ALB, not Lambda or EKS
+**Date:** 2026-12-03 · **Status:** Accepted
+
+**Decision.** Two containerised FastAPI services (`copilot-api` and `data-access`) run on ECS Fargate in private subnets behind an Application Load Balancer. The frontend is on S3 + CloudFront, the datastore is RDS PostgreSQL, and identity is Cognito.
+
+**Reason.** The same images run locally under `docker compose` and in AWS, which keeps one-command start-up and portable execution. A pipeline of up to 60 s with three parallel model calls suits long-lived async workers. Fargate avoids managing nodes.
+
+**Alternatives considered.**
+- *Lambda + API Gateway.* Dropped: API Gateway's default 29 s integration timeout sits below the 60 s p95 budget, and raising it needs a quota request, cold starts hurt p95, and local parity with containers is weaker.
+- *EKS.* Dropped: cluster overhead is not justified for two services in a 5-week engagement.
+
+---
+
+## ADR-008 — Own clause retrieval in PostgreSQL (full-text + pgvector), not a hosted vector store
+**Date:** 2026-12-03 · **Status:** Accepted
+
+**Decision.** Clauses are stored one row per `clause_id`, with a `tsvector` and a `text-embedding-3-small` embedding. The `search_clauses` tool runs hybrid ranking (full-text + cosine, top 8) and returns `[{clause_id, text}]`, and it logs the returned IDs per run for citation checks.
+
+**Reason.** Citations must be clause IDs the system can prove were retrieved (ADR-005). Owning the tool gives exact IDs, a per-run log, and versioning by `wording_version`. Hybrid ranking catches exact terms like "END-PD" that pure vector search can miss. PostgreSQL is already needed for audit.
+
+**Alternatives considered.**
+- *OpenAI hosted file search.* Dropped: it cites file chunks rather than clause IDs, the run-level log isn't under our control, and the corpus would leave the AWS boundary.
+- *OpenSearch.* Dropped: extra cost and operations for a corpus of tens to hundreds of clauses.
+
+---
+
+## ADR-009 — Three specialist agents in parallel; the outcome is composed in code
+**Date:** 2026-12-03 · **Status:** Accepted
+
+**Decision.** The coverage, consistency/fraud and exposure agents run concurrently, each with a strict `output_type`. None of them chooses the final outcome. A deterministic composer applies the ADR-003 precedence to verified judgments plus deterministic facts. The reasoning summary is assembled in code from the judgments' own reasoning.
+
+**Reason.** Parallel calls keep p95 near the slowest single agent (R-04). Narrow agents are easier to evaluate and fix one at a time. Composing in code makes the outcome reproducible, and makes forced auto-decision and injection attacks unable to choose the result directly (EC-013, EC-018).
+
+**Alternatives considered.**
+- *One agent that returns the outcome.* Dropped: harder to attribute errors, and the outcome would be decided by text the attacker can influence.
+- *A sequential handoff chain.* Dropped: latency adds up across steps.
+- *A writer agent for the summary.* Dropped for now: it adds a call and a place where numbers could be restated wrongly. Revisit if adjusters find the summary hard to read.
+
+---
+
+## ADR-010 — Check entitlement twice: at the API gate and in the data access service
+**Date:** 2026-12-03 · **Status:** Accepted (extends ADR-002)
+
+**Decision.** `copilot-api` checks entitlement before any agent is built. `data-access` re-checks on every read using `X-Acting-User`, including document reads by `doc_id`. Each layer writes its own audit row.
+
+**Reason.** Defence in depth against an unguarded route or a tool bug (R-03). It also stops a guessed `doc_id` from reading another claim's document.
+
+**Alternatives considered.**
+- *Check only at the gate.* Dropped: a single missed dependency would expose data.
+- *Network-only isolation.* Dropped: it limits who can reach the service, not which records a user may read.
+
+---
+
+## ADR-011 — Pin the model and prompt version; any change goes through the eval gate
+**Date:** 2026-12-03 · **Status:** Accepted
+
+**Decision.** Agents use `gpt-6.2-sol` (configurable). The model ID and `prompt_version` are recorded on every decision and draft. Changing either is a code change that must pass the full gate (150 cases, worst of 3 runs). On model error or timeout, the system returns `ESCALATE` with `deterministic_fallback`.
+
+**Reason.** A silent model or prompt change is the most likely regression (R-05). Recording versions makes any decision reproducible and auditable. Fallback keeps the service useful during an outage.
+
+**Alternatives considered.**
+- *Use a "latest" model alias.* Dropped: behaviour changes without a commit.
+- *A larger flagship model by default.* Deferred: about 4× the cost. Adopt only if the gate shows a material accuracy gain.
+
+---
+
+## ADR-012 — Money as Decimal; dates in the policy's time zone with inclusive bounds
+**Date:** 2026-12-03 · **Status:** Accepted (refines ADR-001)
+
+**Decision.** All amounts are `Decimal` with 2 dp in USD. Datetimes are local wall-clock values in `Policy.timezone`. The policy period is `inception ≤ loss ≤ expiry`, inclusive. Contracts reject unknown fields.
+
+**Reason.** Float rounding and time-zone shifts are classic sources of wrong denials (EC-005 sits 21 minutes past expiry). Strict schemas make stray personal-data fields fail loudly.
+
+**Alternatives considered.**
+- *Normalise everything to UTC in the data.* Dropped for the synthetic systems, because policy wording is defined in local time. UTC is still used for audit timestamps.

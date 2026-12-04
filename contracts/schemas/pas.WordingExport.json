@@ -1,0 +1,60 @@
+{
+  "$defs": {
+    "Clause": {
+      "additionalProperties": false,
+      "properties": {
+        "clause_id": {
+          "pattern": "^(PM-\\d+\\.\\d+|END-[A-Z]+)$",
+          "title": "Clause Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "wording_version": {
+          "pattern": "^PM-\\d{4}\\.\\d+$",
+          "title": "Wording Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause_id",
+        "title",
+        "text",
+        "wording_version"
+      ],
+      "title": "Clause",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "wording_version": {
+      "pattern": "^PM-\\d{4}\\.\\d+$",
+      "title": "Wording Version",
+      "type": "string"
+    },
+    "clauses": {
+      "items": {
+        "$ref": "#/$defs/Clause"
+      },
+      "minItems": 1,
+      "title": "Clauses",
+      "type": "array"
+    }
+  },
+  "required": [
+    "wording_version",
+    "clauses"
+  ],
+  "title": "WordingExport",
+  "type": "object"
+}

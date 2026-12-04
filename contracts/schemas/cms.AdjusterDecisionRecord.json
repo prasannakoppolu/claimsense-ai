@@ -1,0 +1,43 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "confirmation_id": {
+      "format": "uuid",
+      "title": "Confirmation Id",
+      "type": "string"
+    },
+    "claim_id": {
+      "pattern": "^CLM-\\d{4}$",
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "status": {
+      "const": "CONFIRMED",
+      "title": "Status",
+      "type": "string"
+    },
+    "final_outcome": {
+      "enum": [
+        "APPROVE",
+        "DENY",
+        "REFER_SIU",
+        "ESCALATE"
+      ],
+      "title": "Final Outcome",
+      "type": "string"
+    },
+    "replayed": {
+      "title": "Replayed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "confirmation_id",
+    "claim_id",
+    "status",
+    "final_outcome",
+    "replayed"
+  ],
+  "title": "AdjusterDecisionRecord",
+  "type": "object"
+}

@@ -1,0 +1,83 @@
+{
+  "additionalProperties": false,
+  "description": "Written for every call, granted or denied (Milestone 4, item 5).",
+  "properties": {
+    "audit_id": {
+      "format": "uuid",
+      "title": "Audit Id",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "user_id": {
+      "title": "User Id",
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "GET_DECISION",
+        "LIST_CLAIMS",
+        "CONFIRM_DECISION",
+        "OVERRIDE_DECISION"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "resource": {
+      "title": "Resource",
+      "type": "string"
+    },
+    "result": {
+      "enum": [
+        "GRANTED",
+        "DENIED",
+        "ERROR"
+      ],
+      "title": "Result",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reason"
+    },
+    "correlation_id": {
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Run Id"
+    }
+  },
+  "required": [
+    "audit_id",
+    "ts",
+    "user_id",
+    "action",
+    "resource",
+    "result",
+    "reason",
+    "correlation_id",
+    "run_id"
+  ],
+  "title": "AuditRecord",
+  "type": "object"
+}

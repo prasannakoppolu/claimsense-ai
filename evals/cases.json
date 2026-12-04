@@ -51,7 +51,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0001X000000",
+            "vin": "SYN0001X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -153,7 +153,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0002X000000",
+            "vin": "SYN0002X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -249,7 +249,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0003X000000",
+            "vin": "SYN0003X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -346,7 +346,7 @@
           ],
           "vehicle": {
             "description": "2024 BMW X5",
-            "vin": "SYN0004X000000",
+            "vin": "SYN0004X000000000",
             "actual_cash_value": 61000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -456,7 +456,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0005X000000",
+            "vin": "SYN0005X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -543,7 +543,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0006X000000",
+            "vin": "SYN0006X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -636,7 +636,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0007X000000",
+            "vin": "SYN0007X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -728,7 +728,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0008X000000",
+            "vin": "SYN0008X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -815,7 +815,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0009X000000",
+            "vin": "SYN0009X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -914,7 +914,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0010X000000",
+            "vin": "SYN0010X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1016,7 +1016,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0011X000000",
+            "vin": "SYN0011X000000000",
             "actual_cash_value": 19000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1112,7 +1112,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0012X000000",
+            "vin": "SYN0012X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1208,7 +1208,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0013X000000",
+            "vin": "SYN0013X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1307,7 +1307,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0014X000000",
+            "vin": "SYN0014X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1405,7 +1405,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0015X000000",
+            "vin": "SYN0015X000000000",
             "actual_cash_value": 14000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1498,7 +1498,7 @@
           ],
           "vehicle": {
             "description": "2023 Ford F-150",
-            "vin": "SYN0016X000000",
+            "vin": "SYN0016X000000000",
             "actual_cash_value": 52000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1593,7 +1593,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0017X000000",
+            "vin": "SYN0017X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1685,7 +1685,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0018X000000",
+            "vin": "SYN0018X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1781,7 +1781,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0019X000000",
+            "vin": "SYN0019X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",
@@ -1889,7 +1889,7 @@
           ],
           "vehicle": {
             "description": "2021 Toyota Camry",
-            "vin": "SYN0001X000000",
+            "vin": "SYN0001X000000000",
             "actual_cash_value": 24000
           },
           "use_class": "SOCIAL_DOMESTIC_COMMUTING",

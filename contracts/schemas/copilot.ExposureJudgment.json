@@ -1,0 +1,70 @@
+{
+  "$defs": {
+    "EvidenceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "excerpt"
+      ],
+      "title": "EvidenceCitation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "needs_specialist": {
+      "title": "Needs Specialist",
+      "type": "boolean"
+    },
+    "reasons": {
+      "items": {
+        "enum": [
+          "INJURY",
+          "TOTAL_LOSS",
+          "MISSING_EVIDENCE",
+          "AMBIGUOUS_WORDING"
+        ],
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "missing_documents": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Documents",
+      "type": "array"
+    },
+    "reasoning": {
+      "title": "Reasoning",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceCitation"
+      },
+      "title": "Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "needs_specialist",
+    "reasons",
+    "missing_documents",
+    "reasoning",
+    "evidence"
+  ],
+  "title": "ExposureJudgment",
+  "type": "object"
+}

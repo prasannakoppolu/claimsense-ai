@@ -1,0 +1,166 @@
+{
+  "$defs": {
+    "Deductibles": {
+      "additionalProperties": false,
+      "properties": {
+        "collision": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+              "type": "string"
+            }
+          ],
+          "title": "Collision"
+        },
+        "comprehensive": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+              "type": "string"
+            }
+          ],
+          "title": "Comprehensive"
+        }
+      },
+      "required": [
+        "collision",
+        "comprehensive"
+      ],
+      "title": "Deductibles",
+      "type": "object"
+    },
+    "Vehicle": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 80,
+          "title": "Description",
+          "type": "string"
+        },
+        "vin": {
+          "pattern": "^SYN[A-Z0-9]{14}$",
+          "title": "Vin",
+          "type": "string"
+        },
+        "actual_cash_value": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+              "type": "string"
+            }
+          ],
+          "title": "Actual Cash Value"
+        }
+      },
+      "required": [
+        "description",
+        "vin",
+        "actual_cash_value"
+      ],
+      "title": "Vehicle",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "policy_id": {
+      "pattern": "^POL-\\d{5}$",
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "wording_version": {
+      "pattern": "^PM-\\d{4}\\.\\d+$",
+      "title": "Wording Version",
+      "type": "string"
+    },
+    "inception": {
+      "format": "date-time",
+      "title": "Inception",
+      "type": "string"
+    },
+    "expiry": {
+      "format": "date-time",
+      "title": "Expiry",
+      "type": "string"
+    },
+    "timezone": {
+      "default": "America/Chicago",
+      "title": "Timezone",
+      "type": "string"
+    },
+    "named_drivers": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Named Drivers",
+      "type": "array"
+    },
+    "vehicle": {
+      "$ref": "#/$defs/Vehicle"
+    },
+    "use_class": {
+      "enum": [
+        "SOCIAL_DOMESTIC_COMMUTING",
+        "BUSINESS"
+      ],
+      "title": "Use Class",
+      "type": "string"
+    },
+    "deductibles": {
+      "$ref": "#/$defs/Deductibles"
+    },
+    "endorsements": {
+      "items": {
+        "enum": [
+          "END-PD",
+          "END-BU"
+        ],
+        "type": "string"
+      },
+      "title": "Endorsements",
+      "type": "array"
+    },
+    "status": {
+      "default": "ACTIVE",
+      "enum": [
+        "ACTIVE",
+        "LAPSED",
+        "CANCELLED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true,
+      "default": true,
+      "title": "Synthetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "policy_id",
+    "wording_version",
+    "inception",
+    "expiry",
+    "named_drivers",
+    "vehicle",
+    "use_class",
+    "deductibles",
+    "endorsements"
+  ],
+  "title": "Policy",
+  "type": "object"
+}

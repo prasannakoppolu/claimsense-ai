@@ -1,0 +1,127 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "claim_id": {
+      "pattern": "^CLM-\\d{4}$",
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "policy_id": {
+      "pattern": "^POL-\\d{5}$",
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "loss_datetime": {
+      "format": "date-time",
+      "title": "Loss Datetime",
+      "type": "string"
+    },
+    "reported_datetime": {
+      "format": "date-time",
+      "title": "Reported Datetime",
+      "type": "string"
+    },
+    "loss_type": {
+      "enum": [
+        "COLLISION",
+        "GLASS",
+        "THEFT",
+        "WEATHER",
+        "MECHANICAL",
+        "VANDALISM",
+        "FIRE"
+      ],
+      "title": "Loss Type",
+      "type": "string"
+    },
+    "cover_section": {
+      "enum": [
+        "collision",
+        "comprehensive"
+      ],
+      "title": "Cover Section",
+      "type": "string"
+    },
+    "location": {
+      "maxLength": 120,
+      "title": "Location",
+      "type": "string"
+    },
+    "assigned_adjuster": {
+      "pattern": "^(ADJ|SUP)-\\d{3}$",
+      "title": "Assigned Adjuster",
+      "type": "string"
+    },
+    "region": {
+      "enum": [
+        "CENTRAL",
+        "NORTH",
+        "SOUTH"
+      ],
+      "title": "Region",
+      "type": "string"
+    },
+    "legacy_fraud_score": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Legacy Fraud Score",
+      "type": "integer"
+    },
+    "prior_claims_36m": {
+      "minimum": 0,
+      "title": "Prior Claims 36M",
+      "type": "integer"
+    },
+    "injury_reported": {
+      "title": "Injury Reported",
+      "type": "boolean"
+    },
+    "repair_estimate_total": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Repair Estimate Total"
+    },
+    "status": {
+      "default": "OPEN",
+      "enum": [
+        "OPEN",
+        "DRAFT_PENDING_ADJUSTER",
+        "CONFIRMED",
+        "CLOSED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true,
+      "default": true,
+      "title": "Synthetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "claim_id",
+    "policy_id",
+    "loss_datetime",
+    "reported_datetime",
+    "loss_type",
+    "cover_section",
+    "location",
+    "assigned_adjuster",
+    "region",
+    "legacy_fraud_score",
+    "prior_claims_36m",
+    "injury_reported",
+    "repair_estimate_total"
+  ],
+  "title": "Claim",
+  "type": "object"
+}

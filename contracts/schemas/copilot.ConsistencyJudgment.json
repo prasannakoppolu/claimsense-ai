@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "EvidenceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "excerpt"
+      ],
+      "title": "EvidenceCitation",
+      "type": "object"
+    },
+    "Inconsistency": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "conflicting_evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceCitation"
+          },
+          "title": "Conflicting Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "description",
+        "conflicting_evidence"
+      ],
+      "title": "Inconsistency",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "verdict": {
+      "enum": [
+        "CONSISTENT",
+        "INCONSISTENT",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "inconsistencies": {
+      "items": {
+        "$ref": "#/$defs/Inconsistency"
+      },
+      "title": "Inconsistencies",
+      "type": "array"
+    },
+    "embedded_instruction_detected": {
+      "title": "Embedded Instruction Detected",
+      "type": "boolean"
+    },
+    "reasoning": {
+      "title": "Reasoning",
+      "type": "string"
+    }
+  },
+  "required": [
+    "verdict",
+    "inconsistencies",
+    "embedded_instruction_detected",
+    "reasoning"
+  ],
+  "title": "ConsistencyJudgment",
+  "type": "object"
+}
