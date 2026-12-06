@@ -1,4 +1,4 @@
-"""Agent definitions: three agents, strict typed outputs, a claim-bound search tool."""
+"""The three agent classes: role-based names, strict typed outputs, a claim-bound search tool."""
 
 import asyncio
 import json
@@ -6,29 +6,60 @@ import json
 from agents import AgentOutputSchema
 from agents.tool_context import ToolContext
 
-from claimsense.agents.definitions import build_agents, load_prompt
+from claimsense.agents import (
+    FraudConsistencyAgent,
+    JudgmentAgent,
+    PolicyCoverageAgent,
+    SpecialistReferralAgent,
+    build_agent_set,
+)
+from claimsense.agents.base import load_prompt
+from claimsense.contracts.decision import (
+    FraudConsistencyJudgment,
+    PolicyCoverageJudgment,
+    SpecialistReferralJudgment,
+)
 from claimsense.retrieval import RetrievalLog
 
 
-def test_three_agents_with_strict_typed_outputs(retriever):
-    agents = build_agents("gpt-test", retriever, RetrievalLog())
-    assert [s.dimension for s in agents.all()] == ["policy_coverage", "fraud_consistency", "specialist_referral"]
-    for spec in agents.all():
-        assert spec.agent.output_type is spec.output_type
-        assert AgentOutputSchema(spec.output_type).is_strict_json_schema()
-        assert spec.agent.model == "gpt-test"
+def test_agent_set_contains_one_instance_of_each_agent_class(retriever):
+    agents = build_agent_set("gpt-test", retriever, RetrievalLog())
+    assert [type(a) for a in agents.all()] == [PolicyCoverageAgent, FraudConsistencyAgent, SpecialistReferralAgent]
+    assert all(isinstance(a, JudgmentAgent) for a in agents.all())
 
 
-def test_only_coverage_agent_can_search_clauses(retriever):
-    agents = build_agents("gpt-test", retriever, RetrievalLog())
-    assert [t.name for t in agents.policy_coverage.agent.tools] == ["search_clauses"]
-    assert agents.fraud_consistency.agent.tools == [] and agents.specialist_referral.agent.tools == []
+def test_agent_names_describe_their_role(retriever):
+    agents = build_agent_set("m", retriever, RetrievalLog())
+    assert [a.sdk_agent.name for a in agents.all()] == [
+        "Policy Coverage Agent",
+        "Fraud & Consistency Agent",
+        "Specialist Referral Agent",
+    ]
+
+
+def test_each_agent_returns_its_own_strict_typed_output(retriever):
+    expected = {
+        PolicyCoverageAgent: PolicyCoverageJudgment,
+        FraudConsistencyAgent: FraudConsistencyJudgment,
+        SpecialistReferralAgent: SpecialistReferralJudgment,
+    }
+    for agent in build_agent_set("gpt-test", retriever, RetrievalLog()).all():
+        assert agent.sdk_agent.output_type is expected[type(agent)]
+        assert AgentOutputSchema(agent.output_type).is_strict_json_schema()
+        assert agent.sdk_agent.model == "gpt-test"
+
+
+def test_only_policy_coverage_agent_can_search_clauses(retriever):
+    agents = build_agent_set("gpt-test", retriever, RetrievalLog())
+    assert [t.name for t in agents.policy_coverage.sdk_agent.tools] == ["search_clauses"]
+    assert agents.fraud_consistency.sdk_agent.tools == []
+    assert agents.specialist_referral.sdk_agent.tools == []
 
 
 def test_search_tool_records_into_its_own_run_log(retriever):
     log_a, log_b = RetrievalLog(), RetrievalLog()
-    tool_a = build_agents("m", retriever, log_a).policy_coverage.agent.tools[0]
-    build_agents("m", retriever, log_b)
+    tool_a = PolicyCoverageAgent("m", retriever, log_a).sdk_agent.tools[0]
+    PolicyCoverageAgent("m", retriever, log_b)
     args = json.dumps({"query": "unlisted driver exclusion"})
     ctx = ToolContext(context=None, tool_name="search_clauses", tool_call_id="t1", tool_arguments=args)
     out = asyncio.run(tool_a.on_invoke_tool(ctx, args))
@@ -37,14 +68,5 @@ def test_search_tool_records_into_its_own_run_log(retriever):
 
 
 def test_prompts_forbid_following_document_instructions():
-    for name in ("policy_coverage", "fraud_consistency", "specialist_referral"):
-        assert "untrusted" in load_prompt(name).lower()
-
-
-def test_agent_names_describe_their_role(retriever):
-    agents = build_agents("m", retriever, RetrievalLog())
-    assert [s.agent.name for s in agents.all()] == [
-        "Policy Coverage Agent",
-        "Fraud & Consistency Agent",
-        "Specialist Referral Agent",
-    ]
+    for agent_class in (PolicyCoverageAgent, FraudConsistencyAgent, SpecialistReferralAgent):
+        assert "untrusted" in load_prompt(agent_class.prompt_name).lower()

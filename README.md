@@ -25,7 +25,7 @@ A co-pilot that gives a licensed adjuster a first decision on a motor claim, wit
 ## Milestone 3 — Production agents
 | # | Deliverable | Location |
 |---|---|---|
-| 1 | Policy Coverage, Fraud & Consistency and Specialist Referral agents on the OpenAI Agents SDK, strict typed outputs | [`src/claimsense/agents/`](src/claimsense/agents/) |
+| 1 | `PolicyCoverageAgent`, `FraudConsistencyAgent`, `SpecialistReferralAgent` on the OpenAI Agents SDK, strict typed outputs | [`src/claimsense/agents/`](src/claimsense/agents/) |
 | 2 | Container + single-command stack | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) — `docker compose up --build` |
 | 3 | Retrieval with verified clause citations | [`src/claimsense/retrieval/`](src/claimsense/retrieval/), [`src/claimsense/pipeline/verify.py`](src/claimsense/pipeline/verify.py) |
 | 4 | CI: failing eval gate blocks the image push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
