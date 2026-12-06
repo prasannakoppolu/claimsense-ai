@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Export JSON Schema for every contract to contracts/schemas/. Run after changing a contract."""
+
 import json
 import sys
 from pathlib import Path
@@ -10,12 +11,23 @@ sys.path.insert(0, str(ROOT / "src"))
 from claimsense.contracts import cms, decision, dms, pas  # noqa: E402
 
 MODELS = {
-    "cms": [cms.Claim, cms.ClaimList, cms.DraftDecisionWrite, cms.DraftDecisionRecord,
-            cms.AdjusterDecisionWrite, cms.AdjusterDecisionRecord],
+    "cms": [
+        cms.Claim,
+        cms.ClaimList,
+        cms.DraftDecisionWrite,
+        cms.DraftDecisionRecord,
+        cms.AdjusterDecisionWrite,
+        cms.AdjusterDecisionRecord,
+    ],
     "pas": [pas.Policy, pas.WordingExport],
     "dms": [dms.DocumentList, dms.Document],
-    "copilot": [decision.CoverageJudgment, decision.ConsistencyJudgment, decision.ExposureJudgment,
-                decision.DecisionResponse, decision.AuditRecord],
+    "copilot": [
+        decision.CoverageJudgment,
+        decision.ConsistencyJudgment,
+        decision.ExposureJudgment,
+        decision.DecisionResponse,
+        decision.AuditRecord,
+    ],
 }
 
 

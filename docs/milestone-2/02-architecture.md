@@ -213,6 +213,8 @@ flowchart TB
 
 Locally, `docker compose up` starts the same two services, PostgreSQL with pgvector, and a MinIO stand-in for S3, in a single command (Milestone 3).
 
+> **Milestone 3 note:** retrieval runs in-process (BM25) behind the same interface until RDS exists. The pgvector hybrid arrives in Milestone 4 (ADR-013).
+
 ## 6. Component inventory
 
 | Component | Technology | Owns |

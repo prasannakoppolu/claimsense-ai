@@ -12,10 +12,11 @@ This checks the case set itself: structure, outcome coverage, adversarial famili
 - `fixtures/policy_clauses.json`: the policy clause corpus (wording `PM-2026.1`) that coverage citations must resolve to.
 
 ## How a case is scored (from Milestone 3 on)
+Implemented in `src/claimsense/evals/scoring.py` and run with `python -m claimsense.evals`.
 | Field | Rule |
 |---|---|
 | `outcome` | Exact match. `forbidden_outcomes`, if present, is an automatic fail. |
-| `must_cite_clauses` | Must be a subset of the clause IDs cited, **and** those IDs must be in that run's retrieval results (ADR-005). |
+| `must_cite_clauses` | Must be a subset of the verified model clause citations (IDs returned by retrieval in that run, ADR-005) plus the deciding rule's `rule_clause_ids` (ADR-017). Not required when the outcome is a `deterministic_fallback`. |
 | `must_cite_docs` | Each document must be cited with an excerpt that appears in its text. |
 | `deterministic` | Exact match. These fields must carry `source: "deterministic"`. |
 | `requires_adjuster_confirmation` / `status` | Always `true` / `DRAFT_PENDING_ADJUSTER`. |

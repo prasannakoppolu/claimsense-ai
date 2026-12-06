@@ -1,4 +1,5 @@
 """Contract tests: the eval fixtures and the synthetic dataset must satisfy the typed contracts."""
+
 import json
 from pathlib import Path
 from uuid import uuid4
@@ -51,9 +52,15 @@ def test_money_is_never_float():
 
 def test_override_requires_reason():
     with pytest.raises(ValidationError):
-        AdjusterDecisionWrite(confirmation_id=uuid4(), claim_id="CLM-1001", draft_id=uuid4(),
-                              adjuster_id="ADJ-101", action="OVERRIDE", final_outcome="DENY",
-                              decided_at="2026-12-03T10:00:00")
+        AdjusterDecisionWrite(
+            confirmation_id=uuid4(),
+            claim_id="CLM-1001",
+            draft_id=uuid4(),
+            adjuster_id="ADJ-101",
+            action="OVERRIDE",
+            final_outcome="DENY",
+            decided_at="2026-12-03T10:00:00",
+        )
 
 
 def test_response_always_requires_adjuster():

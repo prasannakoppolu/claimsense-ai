@@ -7,6 +7,7 @@ Conventions
   ``Policy.timezone`` (IANA). All date comparisons happen in code, in that zone (ADR-001).
 - Every record carries ``synthetic: true``. No production or personal data is ever accepted.
 """
+
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -38,8 +39,14 @@ class ErrorResponse(Contract):
     """
 
     code: Literal[
-        "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "VALIDATION_ERROR",
-        "IDEMPOTENCY_CONFLICT", "STATE_CONFLICT", "UPSTREAM_TIMEOUT", "INTERNAL",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "VALIDATION_ERROR",
+        "IDEMPOTENCY_CONFLICT",
+        "STATE_CONFLICT",
+        "UPSTREAM_TIMEOUT",
+        "INTERNAL",
     ]
     message: Annotated[str, StringConstraints(max_length=300)]
     correlation_id: str
