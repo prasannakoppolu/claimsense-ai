@@ -75,6 +75,6 @@
     "embedded_instruction_detected",
     "reasoning"
   ],
-  "title": "ConsistencyJudgment",
+  "title": "FraudConsistencyJudgment",
   "type": "object"
 }

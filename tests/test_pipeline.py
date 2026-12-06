@@ -17,7 +17,7 @@ from claimsense.domain.entitlement import AccessDenied, Principal
 from claimsense.evals.harness import repository_for_case, run_case
 from claimsense.evals.scoring import Thresholds, score_case, summarise
 from claimsense.pipeline import DecisionService
-from tests.conftest import CASES_PATH, ScriptedProvider, coverage, gold_scripted_provider
+from tests.conftest import CASES_PATH, ScriptedProvider, gold_scripted_provider, policy_coverage
 
 ALL_CASES = [c["id"] for c in json.loads(CASES_PATH.read_text())["cases"]]
 
@@ -70,7 +70,7 @@ def test_lapsed_policy_is_decided_without_a_model_call(cases, retriever, setting
 
 def test_agent_failure_returns_labelled_fallback_with_facts(cases, retriever, settings):
     case = cases["EC-001"]
-    provider = ScriptedProvider(retriever, fail={"coverage": "timed out after 20s"})
+    provider = ScriptedProvider(retriever, fail={"policy_coverage": "timed out after 20s"})
     r = asyncio.run(service_for(case, provider, settings).decide(principal(case), "CLM-1001", "c"))
     assert (r.outcome, r.outcome_source) == ("ESCALATE", "deterministic_fallback")
     assert "timed out" in r.fallback_reason
@@ -79,15 +79,17 @@ def test_agent_failure_returns_labelled_fallback_with_facts(cases, retriever, se
 
 def test_fabricated_clause_citation_is_caught(cases, retriever, settings):
     case = cases["EC-001"]
-    provider = ScriptedProvider(retriever, cov=coverage(applicable=["PM-2.1", "PM-7.7"]), retrieve=lambda _: ["PM-2.1"])
+    provider = ScriptedProvider(
+        retriever, cov=policy_coverage(applicable=["PM-2.1", "PM-7.7"]), retrieve=lambda _: ["PM-2.1"]
+    )
     r = asyncio.run(service_for(case, provider, settings).decide(principal(case), "CLM-1001", "c"))
     assert r.outcome_source == "deterministic_fallback" and "PM-7.7" in r.fallback_reason
-    assert not next(j for j in r.judgments if j.dimension == "coverage").citations_verified
+    assert not next(j for j in r.judgments if j.dimension == "policy_coverage").citations_verified
 
 
 def test_paraphrased_evidence_is_caught(cases, retriever, settings):
     case = cases["EC-001"]
-    bad = coverage(evidence=[EvidenceCitation(doc_id="DOC-1001-POL", excerpt="the other car was speeding")])
+    bad = policy_coverage(evidence=[EvidenceCitation(doc_id="DOC-1001-POL", excerpt="the other car was speeding")])
     r = asyncio.run(
         service_for(case, ScriptedProvider(retriever, cov=bad), settings).decide(principal(case), "CLM-1001", "c")
     )

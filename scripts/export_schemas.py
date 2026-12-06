@@ -22,9 +22,9 @@ MODELS = {
     "pas": [pas.Policy, pas.WordingExport],
     "dms": [dms.DocumentList, dms.Document],
     "copilot": [
-        decision.CoverageJudgment,
-        decision.ConsistencyJudgment,
-        decision.ExposureJudgment,
+        decision.PolicyCoverageJudgment,
+        decision.FraudConsistencyJudgment,
+        decision.SpecialistReferralJudgment,
         decision.DecisionResponse,
         decision.AuditRecord,
     ],

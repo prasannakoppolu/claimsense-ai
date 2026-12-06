@@ -31,9 +31,9 @@ Three judgment agents on **gpt-6.2-sol**: $2.00 per 1M input tokens, $0.10 cache
 
 | Agent | Input tokens | Output tokens | Cost |
 |---|---|---|---|
-| Coverage (instructions, retrieved clauses, claim, policy, documents) | 6,000 | 900 | $0.0176 |
-| Consistency / fraud (instructions + all documents) | 7,000 | 1,000 | $0.0200 |
-| Exposure (instructions, facts, medical and estimate documents) | 4,500 | 600 | $0.0124 |
+| Policy Coverage Agent (instructions, retrieved clauses, claim, policy, documents) | 6,000 | 900 | $0.0176 |
+| Fraud & Consistency Agent (instructions + all documents) | 7,000 | 1,000 | $0.0200 |
+| Specialist Referral Agent (instructions, facts, medical and estimate documents) | 4,500 | 600 | $0.0124 |
 | Query embedding | 300 | — | < $0.0001 |
 | **Per claim** | | | **$0.050** |
 | **With 20% re-run overhead** | | | **$0.060** |
@@ -89,6 +89,6 @@ Value is the adjuster time released. The baseline manual first pass is **90 minu
 | If… | Effect |
 |---|---|
 | A larger model is needed to reach SC-1 (e.g. gpt-6.2-astra at $8/$40) | About 4× model cost, ≈ $0.24 per claim. Still immaterial to the value |
-| Documents average 10k tokens, not 1.5k | Consistency agent cost roughly triples. Mitigate with per-document summaries cached in code |
+| Documents average 10k tokens, not 1.5k | Fraud & Consistency Agent cost roughly triples. Mitigate with per-document summaries cached in code |
 | Volume is 10× | Model scales linearly; AWS sub-linearly. Revisit per-claim pricing for scale-out |
 | Scope adds injury valuation or payment release | Out of SoW. Change request; re-price |

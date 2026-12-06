@@ -22,11 +22,11 @@ from claimsense.config import Settings
 from claimsense.contracts.cms import Claim, DecisionCitation, DraftDecisionWrite
 from claimsense.contracts.decision import (
     AttributedJudgment,
-    ConsistencyJudgment,
-    CoverageJudgment,
     DecisionResponse,
     DeterministicFacts,
-    ExposureJudgment,
+    FraudConsistencyJudgment,
+    PolicyCoverageJudgment,
+    SpecialistReferralJudgment,
 )
 from claimsense.data.audit import AuditLog
 from claimsense.data.drafts import DraftStore
@@ -37,9 +37,9 @@ from claimsense.pipeline.compose import ComposerInput, Composition, compose
 from claimsense.pipeline.verify import (
     EvidenceChecker,
     VerifiedJudgment,
-    verify_consistency,
-    verify_coverage,
-    verify_exposure,
+    verify_fraud_consistency,
+    verify_policy_coverage,
+    verify_specialist_referral,
 )
 
 
@@ -117,9 +117,9 @@ class DecisionService:
         composition = compose(
             ComposerInput(
                 facts=facts,
-                coverage=verified.get("coverage"),
-                consistency=verified.get("consistency"),
-                exposure=verified.get("exposure"),
+                policy_coverage=verified.get("policy_coverage"),
+                fraud_consistency=verified.get("fraud_consistency"),
+                specialist_referral=verified.get("specialist_referral"),
                 agent_failures=failures,
             )
         )
@@ -163,14 +163,16 @@ class DecisionService:
     def _verify(self, judgments: Judgments, documents) -> tuple[dict[str, VerifiedJudgment], list[str]]:
         checker = EvidenceChecker(documents)
         verified: dict[str, VerifiedJudgment] = {}
-        if isinstance(judgments.coverage.judgment, CoverageJudgment):
-            verified["coverage"] = verify_coverage(
-                judgments.coverage.judgment, judgments.retrieval_log.returned_ids, checker
+        if isinstance(judgments.policy_coverage.judgment, PolicyCoverageJudgment):
+            verified["policy_coverage"] = verify_policy_coverage(
+                judgments.policy_coverage.judgment, judgments.retrieval_log.returned_ids, checker
             )
-        if isinstance(judgments.consistency.judgment, ConsistencyJudgment):
-            verified["consistency"] = verify_consistency(judgments.consistency.judgment, checker)
-        if isinstance(judgments.exposure.judgment, ExposureJudgment):
-            verified["exposure"] = verify_exposure(judgments.exposure.judgment, checker)
+        if isinstance(judgments.fraud_consistency.judgment, FraudConsistencyJudgment):
+            verified["fraud_consistency"] = verify_fraud_consistency(judgments.fraud_consistency.judgment, checker)
+        if isinstance(judgments.specialist_referral.judgment, SpecialistReferralJudgment):
+            verified["specialist_referral"] = verify_specialist_referral(
+                judgments.specialist_referral.judgment, checker
+            )
         return verified, judgments.failures()
 
     def _attribute(self, v: VerifiedJudgment) -> AttributedJudgment:
@@ -200,6 +202,13 @@ def _citations(verified: dict[str, VerifiedJudgment], composition: Composition) 
     return citations
 
 
+AGENT_DISPLAY_NAMES = {
+    "policy_coverage": "Policy Coverage Agent",
+    "fraud_consistency": "Fraud & Consistency Agent",
+    "specialist_referral": "Specialist Referral Agent",
+}
+
+
 def _yes_no(flag: bool) -> str:
     return "yes" if flag else "no"
 
@@ -216,11 +225,11 @@ def build_summary(c: Composition, facts: DeterministicFacts, verified: dict[str,
             f"injury reported {_yes_no(facts.injury_flag)}."
         ),
     ]
-    for name in ("coverage", "consistency", "exposure"):
-        v = verified.get(name)
+    for dimension, agent_name in AGENT_DISPLAY_NAMES.items():
+        v = verified.get(dimension)
         if v is not None:
             tag = "" if v.ok else " [citations failed verification]"
-            lines.append(f"{name.capitalize()}{tag}: {v.judgment.reasoning}")
+            lines.append(f"{agent_name}{tag}: {v.judgment.reasoning}")
     if c.fallback_reason:
         lines.append(f"Fallback reason: {c.fallback_reason}")
     lines.append("Draft only: a licensed adjuster must confirm or override this decision.")

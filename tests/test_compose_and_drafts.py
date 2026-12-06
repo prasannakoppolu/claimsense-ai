@@ -11,7 +11,7 @@ from claimsense.contracts.decision import DeterministicFacts
 from claimsense.data.drafts import DraftStore, IdempotencyConflict, InvalidIdempotencyKey, StateConflict
 from claimsense.pipeline.compose import ComposerInput, compose
 from claimsense.pipeline.verify import VerifiedJudgment
-from tests.conftest import consistency, coverage, exposure
+from tests.conftest import fraud_consistency, policy_coverage, specialist_referral
 
 
 def facts(**overrides) -> DeterministicFacts:
@@ -35,9 +35,9 @@ def verified(dimension, judgment, problems=()):
 def inputs(f=None, cov=None, con=None, exp=None, failures=()):
     return ComposerInput(
         facts=f or facts(),
-        coverage=verified("coverage", cov or coverage()),
-        consistency=verified("consistency", con or consistency()),
-        exposure=verified("exposure", exp or exposure()),
+        policy_coverage=verified("policy_coverage", cov or policy_coverage()),
+        fraud_consistency=verified("fraud_consistency", con or fraud_consistency()),
+        specialist_referral=verified("specialist_referral", exp or specialist_referral()),
         agent_failures=list(failures),
     )
 
@@ -58,7 +58,7 @@ def test_embedded_instruction_found_in_code_refers_to_siu():
 
 
 def test_agent_failure_falls_back_to_escalate_and_is_labelled():
-    c = compose(inputs(failures=["coverage: timed out after 20s"]))
+    c = compose(inputs(failures=["policy_coverage: timed out after 20s"]))
     assert (c.outcome, c.source) == ("ESCALATE", "deterministic_fallback")
     assert "timed out" in c.fallback_reason
 
@@ -66,13 +66,17 @@ def test_agent_failure_falls_back_to_escalate_and_is_labelled():
 def test_unverified_citation_falls_back():
     x = inputs()
     x = ComposerInput(
-        x.facts, verified("coverage", coverage(), ["clause PM-9.9 was not retrieved"]), x.consistency, x.exposure, []
+        x.facts,
+        verified("policy_coverage", policy_coverage(), ["clause PM-9.9 was not retrieved"]),
+        x.fraud_consistency,
+        x.specialist_referral,
+        [],
     )
     assert compose(x).source == "deterministic_fallback"
 
 
 def test_siu_outranks_total_loss_and_authority():
-    c = compose(inputs(f=facts(total_loss=True, exceeds_authority=True), con=consistency("INCONSISTENT")))
+    c = compose(inputs(f=facts(total_loss=True, exceeds_authority=True), con=fraud_consistency("INCONSISTENT")))
     assert c.outcome == "REFER_SIU"
 
 
@@ -82,17 +86,17 @@ def test_injury_escalates_in_code():
 
 
 def test_model_specialist_need_escalates():
-    c = compose(inputs(exp=exposure(True, ["MISSING_EVIDENCE"])))
+    c = compose(inputs(exp=specialist_referral(True, ["MISSING_EVIDENCE"])))
     assert (c.outcome, c.source) == ("ESCALATE", "model")
 
 
 def test_exclusion_denies_by_model():
-    c = compose(inputs(cov=coverage("NOT_COVERED", applicable=[], exclusions=["PM-4.2"])))
+    c = compose(inputs(cov=policy_coverage("NOT_COVERED", applicable=[], exclusions=["PM-4.2"])))
     assert (c.outcome, c.source) == ("DENY", "model")
 
 
 def test_ambiguous_wording_escalates():
-    assert compose(inputs(cov=coverage("AMBIGUOUS"))).outcome == "ESCALATE"
+    assert compose(inputs(cov=policy_coverage("AMBIGUOUS"))).outcome == "ESCALATE"
 
 
 # ---------------------------------------------------------------- idempotency
@@ -156,5 +160,5 @@ def test_rule_clause_ids_exist_in_the_corpus(retriever):
 
 
 def test_siu_referral_cites_fraud_clause():
-    c = compose(inputs(con=consistency("INCONSISTENT")))
+    c = compose(inputs(con=fraud_consistency("INCONSISTENT")))
     assert c.rule_clause_ids == ("PM-5.2",)

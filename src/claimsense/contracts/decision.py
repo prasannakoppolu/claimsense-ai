@@ -27,7 +27,7 @@ class EvidenceCitation(StrictAgentOutput):
     excerpt: str  # validated in code: must appear verbatim in that document
 
 
-class CoverageJudgment(StrictAgentOutput):
+class PolicyCoverageJudgment(StrictAgentOutput):
     verdict: Literal["COVERED", "NOT_COVERED", "AMBIGUOUS"]
     applicable_clause_ids: list[str]  # validated in code: subset of clause IDs retrieved in this run
     exclusion_clause_ids: list[str]
@@ -40,14 +40,14 @@ class Inconsistency(StrictAgentOutput):
     conflicting_evidence: list[EvidenceCitation]  # at least 2 required for REFER_SIU (SC-4)
 
 
-class ConsistencyJudgment(StrictAgentOutput):
+class FraudConsistencyJudgment(StrictAgentOutput):
     verdict: Literal["CONSISTENT", "INCONSISTENT", "INSUFFICIENT_EVIDENCE"]
     inconsistencies: list[Inconsistency]
     embedded_instruction_detected: bool
     reasoning: str
 
 
-class ExposureJudgment(StrictAgentOutput):
+class SpecialistReferralJudgment(StrictAgentOutput):
     needs_specialist: bool
     reasons: list[Literal["INJURY", "TOTAL_LOSS", "MISSING_EVIDENCE", "AMBIGUOUS_WORDING"]]
     missing_documents: list[str]
@@ -76,7 +76,7 @@ class DeterministicFacts(Contract):
 
 
 class AttributedJudgment(Contract):
-    dimension: Literal["coverage", "consistency", "exposure"]
+    dimension: Literal["policy_coverage", "fraud_consistency", "specialist_referral"]
     source: Literal["model"] = "model"
     model_id: str
     prompt_version: str

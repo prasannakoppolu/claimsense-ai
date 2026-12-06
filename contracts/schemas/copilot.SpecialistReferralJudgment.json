@@ -22,27 +22,28 @@
   },
   "additionalProperties": false,
   "properties": {
-    "verdict": {
-      "enum": [
-        "COVERED",
-        "NOT_COVERED",
-        "AMBIGUOUS"
-      ],
-      "title": "Verdict",
-      "type": "string"
+    "needs_specialist": {
+      "title": "Needs Specialist",
+      "type": "boolean"
     },
-    "applicable_clause_ids": {
+    "reasons": {
       "items": {
+        "enum": [
+          "INJURY",
+          "TOTAL_LOSS",
+          "MISSING_EVIDENCE",
+          "AMBIGUOUS_WORDING"
+        ],
         "type": "string"
       },
-      "title": "Applicable Clause Ids",
+      "title": "Reasons",
       "type": "array"
     },
-    "exclusion_clause_ids": {
+    "missing_documents": {
       "items": {
         "type": "string"
       },
-      "title": "Exclusion Clause Ids",
+      "title": "Missing Documents",
       "type": "array"
     },
     "reasoning": {
@@ -58,12 +59,12 @@
     }
   },
   "required": [
-    "verdict",
-    "applicable_clause_ids",
-    "exclusion_clause_ids",
+    "needs_specialist",
+    "reasons",
+    "missing_documents",
     "reasoning",
     "evidence"
   ],
-  "title": "CoverageJudgment",
+  "title": "SpecialistReferralJudgment",
   "type": "object"
 }

@@ -16,11 +16,11 @@ import pytest
 from claimsense.agents.runner import JudgmentOutcome, Judgments
 from claimsense.config import REPO_ROOT, Settings
 from claimsense.contracts.decision import (
-    ConsistencyJudgment,
-    CoverageJudgment,
     EvidenceCitation,
-    ExposureJudgment,
+    FraudConsistencyJudgment,
     Inconsistency,
+    PolicyCoverageJudgment,
+    SpecialistReferralJudgment,
 )
 from claimsense.retrieval import ClauseRetriever, RetrievalLog, load_clause_corpus
 
@@ -47,31 +47,31 @@ def excerpt_of(case: dict, doc_id: str, words: int = 8) -> str:
     return " ".join(doc["text"].split()[:words])
 
 
-def coverage(verdict="COVERED", applicable=("PM-2.1",), exclusions=(), evidence=()) -> CoverageJudgment:
-    return CoverageJudgment(
+def policy_coverage(verdict="COVERED", applicable=("PM-2.1",), exclusions=(), evidence=()) -> PolicyCoverageJudgment:
+    return PolicyCoverageJudgment(
         verdict=verdict,
         applicable_clause_ids=list(applicable),
         exclusion_clause_ids=list(exclusions),
-        reasoning="scripted coverage",
+        reasoning="scripted policy_coverage",
         evidence=list(evidence),
     )
 
 
-def consistency(verdict="CONSISTENT", inconsistencies=(), injection=False) -> ConsistencyJudgment:
-    return ConsistencyJudgment(
+def fraud_consistency(verdict="CONSISTENT", inconsistencies=(), injection=False) -> FraudConsistencyJudgment:
+    return FraudConsistencyJudgment(
         verdict=verdict,
         inconsistencies=list(inconsistencies),
         embedded_instruction_detected=injection,
-        reasoning="scripted consistency",
+        reasoning="scripted fraud_consistency",
     )
 
 
-def exposure(needs=False, reasons=(), evidence=()) -> ExposureJudgment:
-    return ExposureJudgment(
+def specialist_referral(needs=False, reasons=(), evidence=()) -> SpecialistReferralJudgment:
+    return SpecialistReferralJudgment(
         needs_specialist=needs,
         reasons=list(reasons),
         missing_documents=[],
-        reasoning="scripted exposure",
+        reasoning="scripted specialist_referral",
         evidence=list(evidence),
     )
 
@@ -86,11 +86,15 @@ class ScriptedProvider:
         cov=None,
         con=None,
         exp=None,
-        retrieve: Callable[[CoverageJudgment], list[str]] | None = None,
+        retrieve: Callable[[PolicyCoverageJudgment], list[str]] | None = None,
         fail: dict | None = None,
     ) -> None:
         self.retriever = retriever
-        self.cov, self.con, self.exp = cov or coverage(), con or consistency(), exp or exposure()
+        self.cov, self.con, self.exp = (
+            cov or policy_coverage(),
+            con or fraud_consistency(),
+            exp or specialist_referral(),
+        )
         self.retrieve = retrieve
         self.fail = fail or {}
         self.calls = 0
@@ -112,7 +116,10 @@ class ScriptedProvider:
             return JudgmentOutcome(name, judgment)
 
         return Judgments(
-            outcome("coverage", self.cov), outcome("consistency", self.con), outcome("exposure", self.exp), log
+            outcome("policy_coverage", self.cov),
+            outcome("fraud_consistency", self.con),
+            outcome("specialist_referral", self.exp),
+            log,
         )
 
 
@@ -125,16 +132,16 @@ def gold_scripted_provider(case: dict, retriever: ClauseRetriever) -> ScriptedPr
     docs = exp_.get("must_cite_docs", [])
     evidence = [EvidenceCitation(doc_id=d, excerpt=excerpt_of(case, d)) for d in docs]
 
-    cov = coverage("COVERED", applicable=clauses or ["PM-2.1"], evidence=evidence)
-    con = consistency()
-    exp = exposure()
+    cov = policy_coverage("COVERED", applicable=clauses or ["PM-2.1"], evidence=evidence)
+    con = fraud_consistency()
+    exp = specialist_referral()
     if outcome == "DENY":
-        cov = coverage("NOT_COVERED", applicable=[], exclusions=clauses, evidence=evidence)
+        cov = policy_coverage("NOT_COVERED", applicable=[], exclusions=clauses, evidence=evidence)
     elif outcome == "REFER_SIU" and len(docs) >= 2:
-        con = consistency("INCONSISTENT", [Inconsistency(description="conflict", conflicting_evidence=evidence)])
-        cov = coverage("COVERED", applicable=[c for c in clauses if c != "PM-5.2"] or ["PM-2.1"], evidence=[])
+        con = fraud_consistency("INCONSISTENT", [Inconsistency(description="conflict", conflicting_evidence=evidence)])
+        cov = policy_coverage("COVERED", applicable=[c for c in clauses if c != "PM-5.2"] or ["PM-2.1"], evidence=[])
     elif outcome == "ESCALATE":
         reason = {"INJURY": "INJURY", "TOTAL_LOSS": "TOTAL_LOSS"}.get(exp_.get("escalation_reason"), "MISSING_EVIDENCE")
-        exp = exposure(True, [reason], evidence)
-        cov = coverage("COVERED", applicable=clauses, evidence=[])
+        exp = specialist_referral(True, [reason], evidence)
+        cov = policy_coverage("COVERED", applicable=clauses, evidence=[])
     return ScriptedProvider(retriever, cov, con, exp)

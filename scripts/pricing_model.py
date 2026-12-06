@@ -25,9 +25,9 @@ A = {
     "price_cached": D("0.10"),
     "price_out": D("10.00"),  # per 1M tokens
     "agents": [  # (agent, input tokens, output tokens)
-        ("Coverage", 6000, 900),
-        ("Consistency / fraud", 7000, 1000),
-        ("Exposure", 4500, 600),
+        ("Policy Coverage Agent", 6000, 900),
+        ("Fraud & Consistency Agent", 7000, 1000),
+        ("Specialist Referral Agent", 4500, 600),
     ],
     "cached_share": D("0.30"),  # share of input that is the cached static prefix (instructions + schema)
     "embed_tokens": 300,

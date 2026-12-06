@@ -5,9 +5,9 @@
       "properties": {
         "dimension": {
           "enum": [
-            "coverage",
-            "consistency",
-            "exposure"
+            "policy_coverage",
+            "fraud_consistency",
+            "specialist_referral"
           ],
           "title": "Dimension",
           "type": "string"
