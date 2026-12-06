@@ -80,7 +80,7 @@ The source of truth is the Pydantic models in [`src/claimsense/contracts/`](../.
 
 | Model | Role |
 |---|---|
-| `CoverageJudgment`, `ConsistencyJudgment`, `ExposureJudgment` | Agents SDK `output_type`s. Strict schema: every field required, no extra properties (tested). |
+| `PolicyCoverageJudgment`, `FraudConsistencyJudgment`, `SpecialistReferralJudgment` | `output_type`s of the Policy Coverage, Fraud & Consistency and Specialist Referral agents (Agents SDK). Strict schema: every field required, no extra properties (tested). |
 | `DeterministicFacts` | Code-computed values with `source: "deterministic"` |
 | `AttributedJudgment` | A model judgment with `source: "model"`, `model_id`, `prompt_version`, citations and `citations_verified` |
 | `DecisionResponse` | API response. `requires_adjuster_confirmation: Literal[True]` and `status: DRAFT_PENDING_ADJUSTER` cannot be set otherwise |

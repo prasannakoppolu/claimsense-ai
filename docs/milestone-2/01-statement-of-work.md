@@ -6,7 +6,7 @@
 Build and hand over a co-pilot that gives a licensed adjuster a first decision on a motor claim (`APPROVE`, `DENY`, `REFER_SIU` or `ESCALATE`) within minutes, together with the reasoning and citations to the evidence relied on. Users who are not entitled to a claim are refused and receive no claim data. A licensed adjuster confirms every outcome.
 
 ## 2. Scope
-**In scope.** An authenticated data access service over synthetic CMS, PAS and DMS; a deterministic engine (identity, entitlement, policy dates, deductible, net payable, total loss, authority limit); three typed judgment agents on the OpenAI Agents SDK (coverage, consistency/fraud, exposure); clause retrieval with verified citations; an audit trail; a review and confirmation frontend; containers, CI with an evaluation gate, AWS deployment with dashboard and alarm; runbook and handover pack.
+**In scope.** An authenticated data access service over synthetic CMS, PAS and DMS; a deterministic engine (identity, entitlement, policy dates, deductible, net payable, total loss, authority limit); three typed judgment agents on the OpenAI Agents SDK (Policy Coverage, Fraud & Consistency, Specialist Referral); clause retrieval with verified citations; an audit trail; a review and confirmation frontend; containers, CI with an evaluation gate, AWS deployment with dashboard and alarm; runbook and handover pack.
 
 **Out of scope.** Final settlement, payment release, customer communication, injury valuation, changes to the client's legacy fraud score or rule table, connection to real client systems, and any production or personal data. Requests outside scope go through change control (§7).
 

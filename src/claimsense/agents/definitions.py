@@ -1,5 +1,12 @@
 """The three judgment agents, defined on the OpenAI Agents SDK with strict typed outputs.
 
+    Policy Coverage Agent      Is the loss covered by the policy wording? Searches the clause
+                               corpus and cites the clause IDs it retrieved.
+    Fraud & Consistency Agent  Do the documents tell the same story? Cites conflicting evidence;
+                               drives referral to the Special Investigations Unit (SIU).
+    Specialist Referral Agent  Does the claim need a specialist or more evidence first?
+                               (injury, total loss, missing documents, ambiguous wording)
+
 Agents are built per decision run, so the clause-search tool is bound to that run's
 RetrievalLog and nothing is shared between runs or claims (ADR-002, ADR-005).
 """
@@ -14,7 +21,7 @@ from pathlib import Path
 from agents import Agent, function_tool
 from pydantic import BaseModel
 
-from claimsense.contracts.decision import ConsistencyJudgment, CoverageJudgment, ExposureJudgment
+from claimsense.contracts.decision import FraudConsistencyJudgment, PolicyCoverageJudgment, SpecialistReferralJudgment
 from claimsense.retrieval import ClauseRetriever, RetrievalLog
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
@@ -36,12 +43,14 @@ class AgentSpec:
 
 @dataclass(frozen=True)
 class AgentSet:
-    coverage: AgentSpec
-    consistency: AgentSpec
-    exposure: AgentSpec
+    """The three agents of one decision run, keyed by what they judge."""
+
+    policy_coverage: AgentSpec
+    fraud_consistency: AgentSpec
+    specialist_referral: AgentSpec
 
     def all(self) -> tuple[AgentSpec, ...]:
-        return (self.coverage, self.consistency, self.exposure)
+        return (self.policy_coverage, self.fraud_consistency, self.specialist_referral)
 
 
 def build_search_tool(retriever: ClauseRetriever, log: RetrievalLog, top_k: int):
@@ -66,27 +75,28 @@ def build_search_tool(retriever: ClauseRetriever, log: RetrievalLog, top_k: int)
 
 
 def build_agents(model_id: str, retriever: ClauseRetriever, log: RetrievalLog, top_k: int = 8) -> AgentSet:
-    coverage = Agent(
-        name="coverage-analyst",
-        instructions=load_prompt("coverage"),
+    """Build a fresh agent set for one decision run."""
+    policy_coverage_agent = Agent(
+        name="Policy Coverage Agent",
+        instructions=load_prompt("policy_coverage"),
         model=model_id,
         tools=[build_search_tool(retriever, log, top_k)],
-        output_type=CoverageJudgment,
+        output_type=PolicyCoverageJudgment,
     )
-    consistency = Agent(
-        name="consistency-analyst",
-        instructions=load_prompt("consistency"),
+    fraud_consistency_agent = Agent(
+        name="Fraud & Consistency Agent",
+        instructions=load_prompt("fraud_consistency"),
         model=model_id,
-        output_type=ConsistencyJudgment,
+        output_type=FraudConsistencyJudgment,
     )
-    exposure = Agent(
-        name="exposure-analyst",
-        instructions=load_prompt("exposure"),
+    specialist_referral_agent = Agent(
+        name="Specialist Referral Agent",
+        instructions=load_prompt("specialist_referral"),
         model=model_id,
-        output_type=ExposureJudgment,
+        output_type=SpecialistReferralJudgment,
     )
     return AgentSet(
-        coverage=AgentSpec("coverage", coverage, CoverageJudgment),
-        consistency=AgentSpec("consistency", consistency, ConsistencyJudgment),
-        exposure=AgentSpec("exposure", exposure, ExposureJudgment),
+        policy_coverage=AgentSpec("policy_coverage", policy_coverage_agent, PolicyCoverageJudgment),
+        fraud_consistency=AgentSpec("fraud_consistency", fraud_consistency_agent, FraudConsistencyJudgment),
+        specialist_referral=AgentSpec("specialist_referral", specialist_referral_agent, SpecialistReferralJudgment),
     )

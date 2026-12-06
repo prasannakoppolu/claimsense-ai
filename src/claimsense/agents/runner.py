@@ -16,7 +16,7 @@ from agents import Runner
 from pydantic import BaseModel
 
 from claimsense.agents.definitions import AgentSet, AgentSpec, build_agents
-from claimsense.contracts.decision import ConsistencyJudgment, CoverageJudgment, ExposureJudgment
+from claimsense.contracts.decision import FraudConsistencyJudgment, PolicyCoverageJudgment, SpecialistReferralJudgment
 from claimsense.retrieval import ClauseRetriever, RetrievalLog
 
 logger = logging.getLogger(__name__)
@@ -33,13 +33,17 @@ class JudgmentOutcome:
 
 @dataclass(frozen=True)
 class Judgments:
-    coverage: JudgmentOutcome
-    consistency: JudgmentOutcome
-    exposure: JudgmentOutcome
+    policy_coverage: JudgmentOutcome
+    fraud_consistency: JudgmentOutcome
+    specialist_referral: JudgmentOutcome
     retrieval_log: RetrievalLog
 
     def failures(self) -> list[str]:
-        return [f"{o.dimension}: {o.error}" for o in (self.coverage, self.consistency, self.exposure) if o.error]
+        return [
+            f"{o.dimension}: {o.error}"
+            for o in (self.policy_coverage, self.fraud_consistency, self.specialist_referral)
+            if o.error
+        ]
 
 
 class JudgmentProvider(Protocol):
@@ -58,10 +62,10 @@ class AgentsSdkProvider:
     async def judge(self, claim_file: str) -> Judgments:
         log = RetrievalLog()
         agents: AgentSet = build_agents(self._model_id, self._retriever, log, self._top_k)
-        coverage, consistency, exposure = await asyncio.gather(
+        policy_coverage, fraud_consistency, specialist_referral = await asyncio.gather(
             *(self._run_one(spec, claim_file) for spec in agents.all())
         )
-        return Judgments(coverage, consistency, exposure, log)
+        return Judgments(policy_coverage, fraud_consistency, specialist_referral, log)
 
     async def _run_one(self, spec: AgentSpec, claim_file: str) -> JudgmentOutcome:
         try:
@@ -77,9 +81,9 @@ class AgentsSdkProvider:
 
 __all__ = [
     "AgentsSdkProvider",
-    "ConsistencyJudgment",
-    "CoverageJudgment",
-    "ExposureJudgment",
+    "FraudConsistencyJudgment",
+    "PolicyCoverageJudgment",
+    "SpecialistReferralJudgment",
     "JudgmentOutcome",
     "JudgmentProvider",
     "Judgments",

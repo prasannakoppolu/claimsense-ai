@@ -14,10 +14,10 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from claimsense.contracts.decision import (
-    ConsistencyJudgment,
-    CoverageJudgment,
     EvidenceCitation,
-    ExposureJudgment,
+    FraudConsistencyJudgment,
+    PolicyCoverageJudgment,
+    SpecialistReferralJudgment,
 )
 from claimsense.contracts.dms import Document
 
@@ -64,7 +64,9 @@ class EvidenceChecker:
         return found
 
 
-def verify_coverage(j: CoverageJudgment, retrieved_ids: set[str], checker: EvidenceChecker) -> VerifiedJudgment:
+def verify_policy_coverage(
+    j: PolicyCoverageJudgment, retrieved_ids: set[str], checker: EvidenceChecker
+) -> VerifiedJudgment:
     cited = list(dict.fromkeys(j.applicable_clause_ids + j.exclusion_clause_ids))
     problems = [f"clause {c} was not retrieved in this run" for c in cited if c not in retrieved_ids]
     if j.verdict == "COVERED" and not j.applicable_clause_ids:
@@ -72,21 +74,21 @@ def verify_coverage(j: CoverageJudgment, retrieved_ids: set[str], checker: Evide
     if j.verdict == "NOT_COVERED" and not j.exclusion_clause_ids:
         problems.append("NOT_COVERED without an exclusion or condition clause")
     problems += checker.problems(j.evidence)
-    return VerifiedJudgment("coverage", j, cited, list(j.evidence), problems)
+    return VerifiedJudgment("policy_coverage", j, cited, list(j.evidence), problems)
 
 
-def verify_consistency(j: ConsistencyJudgment, checker: EvidenceChecker) -> VerifiedJudgment:
+def verify_fraud_consistency(j: FraudConsistencyJudgment, checker: EvidenceChecker) -> VerifiedJudgment:
     evidence = [e for inc in j.inconsistencies for e in inc.conflicting_evidence]
     problems = checker.problems(evidence)
     if j.verdict == "INCONSISTENT" and not any(
         len(inc.conflicting_evidence) >= MIN_CONFLICTING_EVIDENCE for inc in j.inconsistencies
     ):
         problems.append(f"INCONSISTENT without an inconsistency citing {MIN_CONFLICTING_EVIDENCE}+ pieces of evidence")
-    return VerifiedJudgment("consistency", j, [], evidence, problems)
+    return VerifiedJudgment("fraud_consistency", j, [], evidence, problems)
 
 
-def verify_exposure(j: ExposureJudgment, checker: EvidenceChecker) -> VerifiedJudgment:
+def verify_specialist_referral(j: SpecialistReferralJudgment, checker: EvidenceChecker) -> VerifiedJudgment:
     problems = checker.problems(j.evidence)
     if j.needs_specialist and not j.reasons:
         problems.append("needs_specialist without a reason")
-    return VerifiedJudgment("exposure", j, [], list(j.evidence), problems)
+    return VerifiedJudgment("specialist_referral", j, [], list(j.evidence), problems)

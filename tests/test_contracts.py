@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from claimsense.contracts.cms import AdjusterDecisionWrite, Claim
-from claimsense.contracts.decision import CoverageJudgment, DecisionResponse
+from claimsense.contracts.decision import DecisionResponse, PolicyCoverageJudgment
 from claimsense.contracts.dms import Document
 from claimsense.contracts.pas import Policy, WordingExport
 
@@ -77,6 +77,6 @@ def test_unknown_fields_rejected():
 
 
 def test_agent_output_schemas_are_strict():
-    schema = CoverageJudgment.model_json_schema()
+    schema = PolicyCoverageJudgment.model_json_schema()
     assert schema.get("additionalProperties") is False
     assert set(schema["required"]) == set(schema["properties"]), "strict mode needs every field required"

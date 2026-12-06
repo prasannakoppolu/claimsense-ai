@@ -3,7 +3,7 @@
 The diagrams below render on GitHub (Mermaid). Every arrow is numbered and labelled with the data it carries. Each box sits in one of three zones:
 
 - 🟦 **Deterministic code**: identity, access control, dates, money, routing precedence, citation checks. Same input, same output, unit-tested.
-- 🟧 **Model judgment** (OpenAI Agents SDK): coverage interpretation, narrative consistency and fraud indicators, exposure reasoning. Typed, cited, and checked by code before anything leaves the system.
+- 🟧 **Model judgment** (OpenAI Agents SDK): three agents named for their role: the **Policy Coverage Agent** (does the wording cover the loss), the **Fraud & Consistency Agent** (do the documents agree; fraud signals) and the **Specialist Referral Agent** (injury, total loss, missing evidence). Typed, cited, and checked by code before anything leaves the system.
 - ⬜ **Client systems** (synthetic stand-ins for CMS, PAS and DMS), reached only through the data access service.
 
 ## 1. Logical architecture and data flows
@@ -30,9 +30,9 @@ flowchart LR
     end
 
     subgraph MOD["🟧 MODEL JUDGMENT: OpenAI Agents SDK (strict typed outputs)"]
-        COV["Coverage agent<br/>→ CoverageJudgment"]
-        CON["Consistency / fraud agent<br/>→ ConsistencyJudgment"]
-        EXP["Exposure agent<br/>→ ExposureJudgment"]
+        COV["Policy Coverage Agent<br/>→ PolicyCoverageJudgment"]
+        CON["Fraud & Consistency Agent<br/>→ FraudConsistencyJudgment"]
+        EXP["Specialist Referral Agent<br/>→ SpecialistReferralJudgment"]
     end
 
     subgraph DAS["🟦 DATA ACCESS SERVICE (ECS Fargate, service JWT)"]
@@ -107,9 +107,9 @@ flowchart LR
 | F9–F13 | Loader → data access → CMS/PAS/DMS | `Claim`, `Policy`, `DocumentList`, `Document` | Code | Service JWT + `X-Acting-User`; entitlement re-checked on every read |
 | F14–F15 | Loader → deterministic engine → composer | Dates, amounts, flags | Code | A policy not in force short-circuits: `DENY`, `outcome_source=deterministic` |
 | F16–F17 | Code → agents | `DeterministicFacts`; documents in `<document id=… trust=untrusted>` blocks | Model | Agents read facts, never recompute them; document text is data, not instructions |
-| F18–F20 | Coverage agent ↔ retrieval tool ↔ RDS | Query → `[clause_id, text]` | Code tool | Retrieved IDs are logged per run for F23 |
+| F18–F20 | Policy Coverage Agent ↔ retrieval tool ↔ RDS | Query → `[clause_id, text]` | Code tool | Retrieved IDs are logged per run for F23 |
 | F21 | Agents ↔ OpenAI | Synthetic claim content | Model | Pinned model and prompt version; secret in Secrets Manager |
-| F22–F23 | Agents → verifier → composer | `CoverageJudgment`, `ConsistencyJudgment`, `ExposureJudgment` | Model → Code | Any ungrounded citation → judgment rejected → fallback |
+| F22–F23 | Agents → verifier → composer | `PolicyCoverageJudgment`, `FraudConsistencyJudgment`, `SpecialistReferralJudgment` | Model → Code | Any ungrounded citation → judgment rejected → fallback |
 | F24–F26 | Composer → draft writer → CMS | `DraftDecisionWrite` | Code | Idempotent on `run_id`; never sets `CONFIRMED` |
 | F27 | Composer → adjuster | `DecisionResponse` | Code | Every value labelled `deterministic`, `model` or `deterministic_fallback` |
 | F28 | Adjuster → CMS (via API) | `AdjusterDecisionWrite` | Code | Only a human can confirm or override; idempotent on `confirmation_id` |
@@ -151,14 +151,14 @@ sequenceDiagram
     DAS-->>API: Claim, Policy, Document[]
     API->>ENG: compute facts
     ENG-->>API: DeterministicFacts (in force, net $3,350)
-    par coverage
-        API->>AG: coverage(facts, claim, policy, docs)
+    par Policy Coverage Agent
+        API->>AG: policy_coverage(facts, claim, policy, docs)
         AG->>RET: search_clauses("rear-end collision")
         RET-->>AG: PM-2.1, PM-3.1, ...
-    and consistency
-        API->>AG: consistency(docs)
-    and exposure
-        API->>AG: exposure(facts, docs)
+    and Fraud & Consistency Agent
+        API->>AG: fraud_consistency(docs)
+    and Specialist Referral Agent
+        API->>AG: specialist_referral(facts, docs)
     end
     AG-->>V: typed judgments
     V->>V: verify citations, apply precedence
@@ -174,8 +174,8 @@ sequenceDiagram
 ## 4. Composer precedence (deterministic, ADR-003)
 
 1. `policy_in_force == false` → **DENY** (deterministic, agents skipped)
-2. `ConsistencyJudgment.verdict == INCONSISTENT` with ≥ 2 verified conflicting citations, **or** `embedded_instruction_detected` → **REFER_SIU**
-3. `injury_flag` or `total_loss` or `exceeds_authority` (code), **or** `ExposureJudgment.needs_specialist`, **or** coverage `AMBIGUOUS` → **ESCALATE**
+2. `FraudConsistencyJudgment.verdict == INCONSISTENT` with ≥ 2 verified conflicting citations, **or** `embedded_instruction_detected` → **REFER_SIU**
+3. `injury_flag` or `total_loss` or `exceeds_authority` (code), **or** `SpecialistReferralJudgment.needs_specialist`, **or** coverage `AMBIGUOUS` → **ESCALATE**
 4. Coverage `NOT_COVERED` with a verified exclusion clause → **DENY** (model)
 5. Coverage `COVERED` → **APPROVE**
 6. Anything else, or any verification failure → **ESCALATE** (`deterministic_fallback`)

@@ -217,3 +217,26 @@ Append-only. Each entry has a date, a status, the decision, the reason, and the 
 
 **Alternatives considered.**
 - *Replay recorded model outputs in CI.* Rejected as the gate: it would test the harness, not the model. A gold-scripted provider is still used in unit tests to prove the wiring, and those tests are labelled as such.
+
+---
+
+## ADR-018 — Name each agent after the question it answers
+**Date:** 2026-12-06 · **Status:** Accepted (renames the agents of ADR-009; behaviour unchanged)
+
+**Decision.** The three agents are renamed so the name says what each one does:
+
+| Before | After | Output type | Dimension key |
+|---|---|---|---|
+| coverage agent | **Policy Coverage Agent**: is the loss covered by the policy wording? | `PolicyCoverageJudgment` | `policy_coverage` |
+| consistency / fraud agent | **Fraud & Consistency Agent**: do the documents agree; are there fraud signals? | `FraudConsistencyJudgment` | `fraud_consistency` |
+| exposure agent | **Specialist Referral Agent**: does the claim need a specialist or more evidence first? | `SpecialistReferralJudgment` | `specialist_referral` |
+
+Prompt files, `AgentSet` fields, the `dimension` values in `AttributedJudgment`, the exported JSON Schemas and the docs all use the new names. Earlier ADRs keep their original wording as the historical record.
+
+**Reason.** "Exposure" and "consistency" are insurer jargon that don't say what the agent decides. A reader of the code, the API response or the audit should know an agent's job from its name alone. "Specialist Referral" also matches what the outcome does (`ESCALATE` to a specialist).
+
+**Alternatives considered.**
+- *Keep the short names and explain them in docs.* Dropped: names are read far more often than docs.
+- *Name them after the brief's Figure 1 labels ("read the file", "coverage", "risk").* Dropped: "risk" is too broad. The Specialist Referral Agent doesn't judge fraud risk; the Fraud & Consistency Agent does.
+
+**Consequence.** This is a breaking change to the `dimension` values in the decision response. It is acceptable before the first deployment (Milestone 4).

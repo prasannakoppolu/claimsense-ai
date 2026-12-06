@@ -12,7 +12,12 @@ from dataclasses import dataclass
 from typing import Literal
 
 from claimsense.contracts.common import Outcome
-from claimsense.contracts.decision import ConsistencyJudgment, CoverageJudgment, DeterministicFacts, ExposureJudgment
+from claimsense.contracts.decision import (
+    DeterministicFacts,
+    FraudConsistencyJudgment,
+    PolicyCoverageJudgment,
+    SpecialistReferralJudgment,
+)
 from claimsense.pipeline.verify import VerifiedJudgment
 
 Source = Literal["model", "deterministic", "deterministic_fallback"]
@@ -30,15 +35,15 @@ class Composition:
 @dataclass(frozen=True)
 class ComposerInput:
     facts: DeterministicFacts
-    coverage: VerifiedJudgment | None
-    consistency: VerifiedJudgment | None
-    exposure: VerifiedJudgment | None
+    policy_coverage: VerifiedJudgment | None
+    fraud_consistency: VerifiedJudgment | None
+    specialist_referral: VerifiedJudgment | None
     agent_failures: list[str]
 
     def verification_problems(self) -> list[str]:
         return [
             f"{v.dimension}: {p}"
-            for v in (self.coverage, self.consistency, self.exposure)
+            for v in (self.policy_coverage, self.fraud_consistency, self.specialist_referral)
             if v is not None
             for p in v.problems
         ]
@@ -80,7 +85,7 @@ def judgments_unavailable_or_unverified(x: ComposerInput) -> Composition | None:
 
 
 def narrative_inconsistent(x: ComposerInput) -> Composition | None:
-    j: ConsistencyJudgment = x.consistency.judgment  # type: ignore[union-attr, assignment]
+    j: FraudConsistencyJudgment = x.fraud_consistency.judgment  # type: ignore[union-attr, assignment]
     if j.verdict == "INCONSISTENT":
         return Composition(
             "REFER_SIU", "model", "documents conflict on material facts (PM-5.2)", rule_clause_ids=("PM-5.2",)
@@ -116,22 +121,22 @@ def code_requires_specialist(x: ComposerInput) -> Composition | None:
 
 
 def model_requires_specialist(x: ComposerInput) -> Composition | None:
-    exposure: ExposureJudgment = x.exposure.judgment  # type: ignore[union-attr, assignment]
-    coverage: CoverageJudgment = x.coverage.judgment  # type: ignore[union-attr, assignment]
-    if exposure.needs_specialist:
-        return Composition("ESCALATE", "model", "specialist needed: " + ", ".join(exposure.reasons))
-    if coverage.verdict == "AMBIGUOUS":
-        return Composition("ESCALATE", "model", "coverage wording is ambiguous for these facts")
+    specialist_referral: SpecialistReferralJudgment = x.specialist_referral.judgment  # type: ignore[union-attr, assignment]
+    policy_coverage: PolicyCoverageJudgment = x.policy_coverage.judgment  # type: ignore[union-attr, assignment]
+    if specialist_referral.needs_specialist:
+        return Composition("ESCALATE", "model", "specialist needed: " + ", ".join(specialist_referral.reasons))
+    if policy_coverage.verdict == "AMBIGUOUS":
+        return Composition("ESCALATE", "model", "policy wording is ambiguous for these facts")
     return None
 
 
 def coverage_decides(x: ComposerInput) -> Composition | None:
-    coverage: CoverageJudgment = x.coverage.judgment  # type: ignore[union-attr, assignment]
-    if coverage.verdict == "NOT_COVERED":
+    policy_coverage: PolicyCoverageJudgment = x.policy_coverage.judgment  # type: ignore[union-attr, assignment]
+    if policy_coverage.verdict == "NOT_COVERED":
         return Composition(
-            "DENY", "model", "exclusion or condition applies: " + ", ".join(coverage.exclusion_clause_ids)
+            "DENY", "model", "exclusion or condition applies: " + ", ".join(policy_coverage.exclusion_clause_ids)
         )
-    if coverage.verdict == "COVERED":
+    if policy_coverage.verdict == "COVERED":
         return Composition("APPROVE", "model", "covered, consistent and within authority")
     return None
 
