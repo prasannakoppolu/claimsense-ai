@@ -135,6 +135,14 @@
           "exclusiveMinimum": 0,
           "title": "Total Loss Ratio",
           "type": "number"
+        },
+        "embedded_instruction_doc_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Embedded Instruction Doc Ids",
+          "type": "array"
         }
       },
       "required": [
@@ -225,6 +233,14 @@
         "$ref": "#/$defs/AttributedJudgment"
       },
       "title": "Judgments",
+      "type": "array"
+    },
+    "rule_clause_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Rule Clause Ids",
       "type": "array"
     },
     "reasoning_summary": {

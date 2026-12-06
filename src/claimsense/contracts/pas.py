@@ -3,6 +3,7 @@
 GET /pas/policies/{policy_id}                  -> Policy
 GET /pas/wordings/{wording_version}/clauses    -> WordingExport   (batch export into the clause corpus)
 """
+
 from typing import Annotated, Literal
 
 from pydantic import Field, NaiveDatetime, StringConstraints, model_validator

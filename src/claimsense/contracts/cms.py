@@ -6,6 +6,7 @@ Writes: PUT  /cms/claims/{claim_id}/draft-decision      (co-pilot)   DraftDecisi
         POST /cms/claims/{claim_id}/adjuster-decision   (adjuster)   AdjusterDecisionWrite -> AdjusterDecisionRecord
 See docs/milestone-2/05-system-contracts.md for idempotency rules.
 """
+
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -13,7 +14,16 @@ from uuid import UUID
 from pydantic import Field, NaiveDatetime, StringConstraints, model_validator
 
 from .common import (
-    ClaimId, ClauseId, Contract, CoverSection, DocId, Money, Outcome, PolicyId, Region, UserId,
+    ClaimId,
+    ClauseId,
+    Contract,
+    CoverSection,
+    DocId,
+    Money,
+    Outcome,
+    PolicyId,
+    Region,
+    UserId,
 )
 
 LossType = Literal["COLLISION", "GLASS", "THEFT", "WEATHER", "MECHANICAL", "VANDALISM", "FIRE"]

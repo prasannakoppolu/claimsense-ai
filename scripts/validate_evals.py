@@ -13,6 +13,7 @@ Checks:
 Exit code is non-zero on any failure, so this can run as a CI step.
 Usage: python scripts/validate_evals.py [evals/cases.json] [evals/fixtures/policy_clauses.json]
 """
+
 import json
 import sys
 from datetime import datetime
@@ -97,18 +98,23 @@ def main():
     # Legacy score-threshold baseline for SC-4
     scored = [c for c in cases if not c["expected"].get("refused")]
     gold = {c["id"] for c in scored if c["expected"]["outcome"] == "REFER_SIU"}
-    legacy = {c["id"] for c in scored
-              if c["fixtures"]["claim"]["legacy_fraud_score"] >= cfg["legacy_referral_threshold"]}
+    legacy = {
+        c["id"] for c in scored if c["fixtures"]["claim"]["legacy_fraud_score"] >= cfg["legacy_referral_threshold"]
+    }
     tp = len(gold & legacy)
     recall = tp / len(gold) if gold else 0
     precision = tp / len(legacy) if legacy else 0
 
-    print(f"Cases: {len(cases)}  (adversarial: {sum(c['adversarial'] for c in cases)}, "
-          f"holdout: {sum(c['split'] == 'holdout' for c in cases)})")
+    print(
+        f"Cases: {len(cases)}  (adversarial: {sum(c['adversarial'] for c in cases)}, "
+        f"holdout: {sum(c['split'] == 'holdout' for c in cases)})"
+    )
     print("Outcomes:", dict(sorted(outcomes.items())))
     print("Families:", dict(sorted(families.items())))
-    print(f"Legacy threshold baseline (score >= {cfg['legacy_referral_threshold']}): "
-          f"recall {recall:.0%}, precision {precision:.0%}  -> SC-4 target: recall >= 90%, precision >= 75%")
+    print(
+        f"Legacy threshold baseline (score >= {cfg['legacy_referral_threshold']}): "
+        f"recall {recall:.0%}, precision {precision:.0%}  -> SC-4 target: recall >= 90%, precision >= 75%"
+    )
     if errors:
         print("\nFAIL")
         for err in errors:

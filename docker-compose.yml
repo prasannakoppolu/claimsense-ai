@@ -1,0 +1,31 @@
+# Single-command local stack:   docker compose up --build
+# Run the evaluation gate:      docker compose --profile eval run --rm eval
+services:
+  api:
+    build: .
+    image: claimsense-api:local
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-insecure-secret-change-me-000}
+      CLAIMSENSE_AUDIT_LOG: /app/var/audit.jsonl
+    volumes:
+      - audit:/app/var
+    restart: unless-stopped
+
+  eval:
+    image: claimsense-api:local
+    profiles: ["eval"]
+    env_file:
+      - path: .env
+        required: false
+    command: ["python", "-m", "claimsense.evals", "--cases", "/app/evals/cases.json",
+              "--repeats", "1", "--report", "/app/reports/eval.json"]
+    volumes:
+      - ./reports:/app/reports
+
+volumes:
+  audit: {}

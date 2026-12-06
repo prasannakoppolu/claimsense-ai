@@ -10,9 +10,11 @@
 ## Before opening a PR
 Run the checks and report the results in the PR description:
 ```
+ruff check src tests scripts && ruff format --check src tests scripts
 python scripts/validate_evals.py
 pytest
 ```
+(`make check` runs all three.)
 
 ## Project constraints (fixed, from the capstone brief)
 1. Deterministic operations (identity, access control, policy dates, money) are implemented in code, never delegated to a model.

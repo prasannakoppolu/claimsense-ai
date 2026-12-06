@@ -5,7 +5,9 @@ Change an assumption, re-run, and paste the output. All money in USD.
 Model prices: OpenAI standard tier, short context, read from developers.openai.com/api/docs/pricing on 2026-12-03.
 AWS prices: us-east-1 public list-price estimates; confirm in the AWS Pricing Calculator before signing.
 """
-from decimal import ROUND_HALF_UP, Decimal as D
+
+from decimal import ROUND_HALF_UP
+from decimal import Decimal as D
 
 A = {
     # ---- Engagement (fixed fee) ----
@@ -19,17 +21,24 @@ A = {
     "contingency": D("0.15"),
     # ---- Model usage per claim (3 judgment agents, gpt-6.2-sol) ----
     "model": "gpt-6.2-sol",
-    "price_in": D("2.00"), "price_cached": D("0.10"), "price_out": D("10.00"),  # per 1M tokens
+    "price_in": D("2.00"),
+    "price_cached": D("0.10"),
+    "price_out": D("10.00"),  # per 1M tokens
     "agents": [  # (agent, input tokens, output tokens)
         ("Coverage", 6000, 900),
         ("Consistency / fraud", 7000, 1000),
         ("Exposure", 4500, 600),
     ],
     "cached_share": D("0.30"),  # share of input that is the cached static prefix (instructions + schema)
-    "embed_tokens": 300, "price_embed": D("0.02"),  # text-embedding-3-small, query embedding per claim
+    "embed_tokens": 300,
+    "price_embed": D("0.02"),  # text-embedding-3-small, query embedding per claim
     "rerun_overhead": D("0.20"),  # retries, re-runs after document updates
     # ---- Evaluation gate during the engagement ----
-    "suite_cases": 150, "gate_repeats": 3, "full_gate_runs": 25, "smoke_cases": 40, "smoke_runs": 80,
+    "suite_cases": 150,
+    "gate_repeats": 3,
+    "full_gate_runs": 25,
+    "smoke_cases": 40,
+    "smoke_runs": 80,
     # ---- AWS monthly, pilot environment (estimates) ----
     "aws_pilot": [
         ("ECS Fargate: 2 services x 2 tasks, 0.5 vCPU / 1 GB", D("72")),
@@ -65,8 +74,10 @@ def main():
     cont = labor * A["contingency"]
     cost = labor + cont
     fee = D(round(cost / 1000) * 1000)  # quoted fixed fee, rounded to the nearest $1,000
-    print(f"Labor ${labor:,.0f}; contingency {A['contingency']:.0%} ${cont:,.0f}; total ${cost:,.0f}; "
-          f"quoted fixed fee ${fee:,.0f}")
+    print(
+        f"Labor ${labor:,.0f}; contingency {A['contingency']:.0%} ${cont:,.0f}; total ${cost:,.0f}; "
+        f"quoted fixed fee ${fee:,.0f}"
+    )
 
     # Model cost per claim
     print("\n## Model cost per claim")
@@ -80,15 +91,19 @@ def main():
     embed = D(A["embed_tokens"]) * A["price_embed"] / D(1_000_000)
     base = total + embed
     per_claim = base * (1 + A["rerun_overhead"])
-    print(f"Agents ${total:.4f} + embedding ${embed:.6f} = ${base:.4f}; with {A['rerun_overhead']:.0%} re-run overhead "
-          f"${per_claim:.4f} per claim")
+    print(
+        f"Agents ${total:.4f} + embedding ${embed:.6f} = ${base:.4f}; with {A['rerun_overhead']:.0%} re-run overhead "
+        f"${per_claim:.4f} per claim"
+    )
 
     # Eval gate
     full = A["suite_cases"] * A["gate_repeats"] * A["full_gate_runs"] * base
     smoke = A["smoke_cases"] * A["smoke_runs"] * base
-    print(f"\n## Evaluation gate model spend: full ${full:,.2f} ({A['full_gate_runs']} runs x "
-          f"{A['suite_cases']} cases x {A['gate_repeats']}), smoke ${smoke:,.2f} ({A['smoke_runs']} runs x "
-          f"{A['smoke_cases']}), total ${full + smoke:,.2f}")
+    print(
+        f"\n## Evaluation gate model spend: full ${full:,.2f} ({A['full_gate_runs']} runs x "
+        f"{A['suite_cases']} cases x {A['gate_repeats']}), smoke ${smoke:,.2f} ({A['smoke_runs']} runs x "
+        f"{A['smoke_cases']}), total ${full + smoke:,.2f}"
+    )
 
     # AWS
     pilot = sum(v for _, v in A["aws_pilot"])
@@ -101,9 +116,12 @@ def main():
     n = A["claims_per_month"]
     model_month = per_claim * n
     run_month = model_month + prod
-    print(f"\n## Run cost at {n:,} claims/month: model ${model_month:,.2f} + AWS ${prod:,.0f} = ${run_month:,.2f} "
-          f"-> ${run_month / n:.3f} per claim; with support retainer ${run_month + A['support_retainer_per_month']:,.0f}/month "
-          f"-> ${(run_month + A['support_retainer_per_month']) / n:.2f} per claim")
+    print(
+        f"\n## Run cost at {n:,} claims/month: model ${model_month:,.2f} + AWS ${prod:,.0f} = ${run_month:,.2f} "
+        f"-> ${run_month / n:.3f} per claim; "
+        f"with support retainer ${run_month + A['support_retainer_per_month']:,.0f}/month "
+        f"-> ${(run_month + A['support_retainer_per_month']) / n:.2f} per claim"
+    )
 
     # Value
     print("\n## Value (adjuster time released)")

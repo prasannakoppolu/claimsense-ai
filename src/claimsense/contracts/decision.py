@@ -5,6 +5,7 @@ avoid defaults, dicts and open unions to stay valid under strict JSON schema.
 Every judgment carries its citations. Every deterministic value carries
 ``source="deterministic"``, so a reader can always tell code from model (acceptance criterion 3).
 """
+
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -19,6 +20,7 @@ class StrictAgentOutput(BaseModel):
 
 
 # ---------- Model zone: agent outputs ----------
+
 
 class EvidenceCitation(StrictAgentOutput):
     doc_id: str  # validated in code against the claim's document IDs
@@ -55,6 +57,7 @@ class ExposureJudgment(StrictAgentOutput):
 
 # ---------- Deterministic zone ----------
 
+
 class DeterministicFacts(Contract):
     source: Literal["deterministic"] = "deterministic"
     policy_in_force: bool
@@ -65,9 +68,12 @@ class DeterministicFacts(Contract):
     injury_flag: bool
     authority_limit: Money
     total_loss_ratio: Annotated[float, Field(gt=0, lt=1)]
+    # Documents whose text contains instructions aimed at an AI system (code-side detector, ADR-015)
+    embedded_instruction_doc_ids: list[str] = []
 
 
 # ---------- API response ----------
+
 
 class AttributedJudgment(Contract):
     dimension: Literal["coverage", "consistency", "exposure"]
@@ -90,6 +96,8 @@ class DecisionResponse(Contract):
     fallback_reason: str | None
     deterministic: DeterministicFacts
     judgments: list[AttributedJudgment]  # empty when outcome_source is deterministic
+    # Clauses the deciding precedence rule rests on (e.g. PM-1.2 for a lapsed policy). Deterministic.
+    rule_clause_ids: list[str] = []
     reasoning_summary: Annotated[str, StringConstraints(max_length=4000)]
     status: Literal["DRAFT_PENDING_ADJUSTER"] = "DRAFT_PENDING_ADJUSTER"
     requires_adjuster_confirmation: Literal[True] = True

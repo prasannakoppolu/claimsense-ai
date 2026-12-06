@@ -6,6 +6,7 @@ GET /dms/documents/{doc_id}            -> Document       (content)
 Document text is UNTRUSTED input. It is passed to agents as data inside a delimited
 block and never as instructions (ADR-006, risk R-02).
 """
+
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -14,9 +15,18 @@ from pydantic import Field, StringConstraints
 from .common import ClaimId, Contract, DocId
 
 DocumentType = Literal[
-    "FNOL", "POLICE_REPORT", "REPAIR_ESTIMATE", "PHOTOS", "WITNESS_STATEMENT",
-    "THIRD_PARTY_DETAILS", "MEDICAL_NOTE", "MECHANIC_REPORT", "TOW_RECEIPT",
-    "FINANCE_LETTER", "WEATHER_REPORT", "DRIVER_LICENSE_SUMMARY",
+    "FNOL",
+    "POLICE_REPORT",
+    "REPAIR_ESTIMATE",
+    "PHOTOS",
+    "WITNESS_STATEMENT",
+    "THIRD_PARTY_DETAILS",
+    "MEDICAL_NOTE",
+    "MECHANIC_REPORT",
+    "TOW_RECEIPT",
+    "FINANCE_LETTER",
+    "WEATHER_REPORT",
+    "DRIVER_LICENSE_SUMMARY",
 ]
 
 

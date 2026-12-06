@@ -1,0 +1,61 @@
+"""Runtime configuration, read once from environment variables.
+
+Business thresholds live here (not in prompts) because they are deterministic
+inputs to code (ADR-001). Every value has a safe default for local development.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from decimal import Decimal
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(name, default)
+
+
+@dataclass(frozen=True)
+class Settings:
+    # Business rules (charter assumptions A1, A2)
+    authority_limit: Decimal = Decimal("15000")
+    total_loss_ratio: Decimal = Decimal("0.70")
+
+    # Model configuration (ADR-011: pinned, recorded on every decision)
+    model_id: str = "gpt-6.2-sol"
+    prompt_version: str = "m3-1"
+    agent_timeout_s: float = 20.0
+    retrieval_top_k: int = 8
+
+    # Data locations
+    data_dir: Path = REPO_ROOT / "data" / "synthetic"
+    clause_corpus_path: Path = REPO_ROOT / "evals" / "fixtures" / "policy_clauses.json"
+    audit_log_path: Path | None = None  # None = keep audit records in memory only
+
+    # Authentication (ADR-016: HS256 locally; Cognito RS256/JWKS from Milestone 4)
+    jwt_secret: str = field(default="dev-only-insecure-secret-change-me-000", repr=False)
+    jwt_audience: str = "claimsense-api"
+    jwt_issuer: str = "claimsense-local"
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        audit = _env("CLAIMSENSE_AUDIT_LOG", "")
+        return cls(
+            authority_limit=Decimal(_env("CLAIMSENSE_AUTHORITY_LIMIT", "15000")),
+            total_loss_ratio=Decimal(_env("CLAIMSENSE_TOTAL_LOSS_RATIO", "0.70")),
+            model_id=_env("CLAIMSENSE_MODEL_ID", "gpt-6.2-sol"),
+            prompt_version=_env("CLAIMSENSE_PROMPT_VERSION", "m3-1"),
+            agent_timeout_s=float(_env("CLAIMSENSE_AGENT_TIMEOUT_S", "20")),
+            retrieval_top_k=int(_env("CLAIMSENSE_RETRIEVAL_TOP_K", "8")),
+            data_dir=Path(_env("CLAIMSENSE_DATA_DIR", str(REPO_ROOT / "data" / "synthetic"))),
+            clause_corpus_path=Path(
+                _env("CLAIMSENSE_CLAUSE_CORPUS", str(REPO_ROOT / "evals" / "fixtures" / "policy_clauses.json"))
+            ),
+            audit_log_path=Path(audit) if audit else None,
+            jwt_secret=_env("CLAIMSENSE_JWT_SECRET", "dev-only-insecure-secret-change-me-000"),
+            jwt_audience=_env("CLAIMSENSE_JWT_AUDIENCE", "claimsense-api"),
+            jwt_issuer=_env("CLAIMSENSE_JWT_ISSUER", "claimsense-local"),
+        )

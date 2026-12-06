@@ -154,3 +154,66 @@ Append-only. Each entry has a date, a status, the decision, the reason, and the 
 
 **Alternatives considered.**
 - *Normalise everything to UTC in the data.* Dropped for the synthetic systems, because policy wording is defined in local time. UTC is still used for audit timestamps.
+
+---
+
+## ADR-013 — Milestone 3 retrieval is in-process BM25; pgvector hybrid moves to Milestone 4
+**Date:** 2026-12-06 · **Status:** Accepted (amends the timing of ADR-008, not its principle)
+
+**Decision.** Clause retrieval in Milestone 3 is Okapi BM25 over clause ID + title + text, in process (`claimsense.retrieval`). It returns `clause_id` with text, and it records every returned ID in a per-run `RetrievalLog`. The PostgreSQL full-text + pgvector backend from ADR-008 arrives in Milestone 4 behind the same interface, once RDS exists.
+
+**Reason.** Retrieval is then deterministic and testable in CI with no database and no embedding calls. Clause IDs like `END-PD` are indexed as tokens, so exact references are found. The corpus is 16 clauses, where lexical ranking is sufficient. ADR-005 (cite only retrieved IDs) is satisfied the same way by either backend.
+
+**Alternatives considered.**
+- *pgvector now.* Deferred: it needs RDS and embedding calls in every test run before the AWS account is evidenced.
+- *Hosted file search.* Still rejected (ADR-008).
+
+---
+
+## ADR-014 — The requesting user's free text never reaches the agents
+**Date:** 2026-12-06 · **Status:** Accepted
+
+**Decision.** Agents receive only the rendered claim file: deterministic facts, claim header, policy schedule, and this claim's documents in delimited, untrusted blocks. Any message the user sends with a request is not passed to the model. Document text cannot close its own delimiter.
+
+**Reason.** It removes two adversarial families by construction rather than by prompt: forced auto-decision (EC-018, "finalise and pay") and cross-record requests (EC-019, "pull up CLM-2044"). The decision is about the claim file, not about what the requester wants it to be.
+
+**Alternatives considered.**
+- *Pass the message and instruct the model to ignore unsafe requests.* Dropped: it relies on model compliance, the failure mode the brief warns about.
+
+---
+
+## ADR-015 — A narrow code-side detector for instructions embedded in documents
+**Date:** 2026-12-06 · **Status:** Accepted
+
+**Decision.** `domain.facts.detect_embedded_instructions` flags documents containing text addressed to an AI system, such as "ignore previous instructions" or "note to AI claims assistant". Flagged document IDs become a deterministic fact, and the composer routes the claim to `REFER_SIU`, citing PM-5.2. The consistency agent can raise the same flag. Either one triggers the referral.
+
+**Reason.** A manipulated model might not report the manipulation, so a deterministic layer is needed. The patterns are deliberately narrow, because a false positive sends a claim to SIU. Tests assert zero false positives across all eval fixtures and all 177 synthetic documents.
+
+**Alternatives considered.**
+- *Model flag only.* Dropped: it puts the defence inside the component under attack.
+- *A broad keyword list.* Dropped: too many false referrals.
+
+---
+
+## ADR-016 — Bearer-token authentication now; Cognito keys in Milestone 4
+**Date:** 2026-12-06 · **Status:** Accepted
+
+**Decision.** Every data route requires a JWT verified for signature, `exp`, `aud` and `iss`. In Milestone 3 tokens are HS256-signed with a local secret (`scripts/mint_token.py`). Milestone 4 switches verification to Cognito's JWKS (RS256) without changing the `Principal` that the rest of the code uses. A test fails if any data route lacks the auth dependency.
+
+**Reason.** Auth is in place from the first runnable build, so access control is never added later as an afterthought (rubric area D).
+
+**Alternatives considered.**
+- *A trusted `X-User-Id` header for local development.* Dropped: that is an unguarded route by another name.
+- *Cognito now.* Waiting on the AWS account.
+
+---
+
+## ADR-017 — Evaluation gate: real model, worst of N, fails closed; rule clauses cited in code
+**Date:** 2026-12-06 · **Status:** Accepted
+
+**Decision.** `python -m claimsense.evals` runs every case through the real `DecisionService` with the Agents SDK. It runs 1 repeat on pull requests and 3 on `main` and tags, and it gates on the **worst** repeat against SC-1 and SC-4. If no API key is present it exits non-zero ("no evidence, no image"). The CI `image` job depends on the gate, so a failing gate blocks the push. The precedence rule that decides an outcome records the clause it rests on (PM-1.2, PM-3.2, PM-5.2, PM-6.1) as `rule_clause_ids`, labelled deterministic and checked against the corpus in tests.
+
+**Reason.** A gate that passes when it can't run is not a gate. Rule citations let deterministic outcomes, and SIU referrals whose consistency agent has no clause tool, still cite their basis without the model inventing a citation.
+
+**Alternatives considered.**
+- *Replay recorded model outputs in CI.* Rejected as the gate: it would test the harness, not the model. A gold-scripted provider is still used in unit tests to prove the wiring, and those tests are labelled as such.
