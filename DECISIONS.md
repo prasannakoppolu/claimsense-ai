@@ -240,3 +240,15 @@ Prompt files, `AgentSet` fields, the `dimension` values in `AttributedJudgment`,
 - *Name them after the brief's Figure 1 labels ("read the file", "coverage", "risk").* Dropped: "risk" is too broad. The Specialist Referral Agent doesn't judge fraud risk; the Fraud & Consistency Agent does.
 
 **Consequence.** This is a breaking change to the `dimension` values in the decision response. It is acceptable before the first deployment (Milestone 4).
+
+---
+
+## ADR-019 — One class per agent, sharing a `JudgmentAgent` base
+**Date:** 2026-12-06 · **Status:** Accepted (refines ADR-018; behaviour unchanged)
+
+**Decision.** Each agent is its own class in its own module: `PolicyCoverageAgent`, `FraudConsistencyAgent`, `SpecialistReferralAgent`. They extend `JudgmentAgent`, which builds the OpenAI Agents SDK `Agent` (name, prompt, strict `output_type`, tools) and runs it with a timeout, returning a labelled `JudgmentOutcome` on any failure. `build_agent_set()` creates one instance of each per decision run. This replaces the single `build_agents()` function in `agents/definitions.py`.
+
+**Reason.** A reader looking for "the agent that decides coverage" finds a class with that name, its own docstring and its own file. Adding or changing an agent touches one module. The run-and-fallback logic exists once, in the base class, instead of in the runner.
+
+**Alternatives considered.**
+- *Subclass the SDK's `Agent` dataclass directly.* Dropped: it couples our classes to SDK internals such as `clone()` and dataclass fields. Composition (`self.sdk_agent`) keeps the SDK behind one attribute.

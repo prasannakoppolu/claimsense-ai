@@ -14,11 +14,13 @@ A working pipeline under change control. Every change is made on a branch and me
 
 ## The three agents
 
-| Agent | Question it answers | Output | Drives |
+| Agent class (module) | Question it answers | Output | Drives |
 |---|---|---|---|
-| **Policy Coverage Agent** | Is the loss covered by the policy wording, or does an exclusion or condition apply? Searches the clause corpus and cites only clauses it retrieved. | `PolicyCoverageJudgment` | `APPROVE` / `DENY` / `ESCALATE` (ambiguous wording) |
-| **Fraud & Consistency Agent** | Do the documents tell the same story (time, place, people, damage, dates)? Cites the conflicting evidence. | `FraudConsistencyJudgment` | `REFER_SIU` |
-| **Specialist Referral Agent** | Does the claim need a specialist or more evidence first: injury, total loss, missing documents, ambiguous wording? | `SpecialistReferralJudgment` | `ESCALATE` |
+| **`PolicyCoverageAgent`** (`agents/policy_coverage_agent.py`) | Is the loss covered by the policy wording, or does an exclusion or condition apply? Searches the clause corpus and cites only clauses it retrieved. | `PolicyCoverageJudgment` | `APPROVE` / `DENY` / `ESCALATE` (ambiguous wording) |
+| **`FraudConsistencyAgent`** (`agents/fraud_consistency_agent.py`) | Do the documents tell the same story (time, place, people, damage, dates)? Cites the conflicting evidence. | `FraudConsistencyJudgment` | `REFER_SIU` |
+| **`SpecialistReferralAgent`** (`agents/specialist_referral_agent.py`) | Does the claim need a specialist or more evidence first: injury, total loss, missing documents, ambiguous wording? | `SpecialistReferralJudgment` | `ESCALATE` |
+
+All three extend `JudgmentAgent` (`agents/base.py`). The base builds the OpenAI Agents SDK agent with a strict output schema and runs it with a timeout, turning any failure into a labelled outcome. A subclass only declares its name, prompt and output type (plus its tools, for the Policy Coverage Agent).
 
 None of them chooses the final outcome. The composer in code does that (`pipeline/compose.py`).
 
@@ -53,7 +55,15 @@ src/claimsense/
   domain/              deterministic logic: facts.py (dates, money, detector), entitlement.py
   data/                repository (CMS/PAS/DMS), drafts.py (idempotent writes), audit.py
   retrieval/           BM25 clause retrieval + per-run retrieval log
-  agents/              Agents SDK definitions, prompts, claim-file rendering, parallel runner
+  agents/
+    base.py                       JudgmentAgent: builds and runs an Agents SDK agent (timeout, typed output)
+    policy_coverage_agent.py      PolicyCoverageAgent + its search_clauses tool
+    fraud_consistency_agent.py    FraudConsistencyAgent
+    specialist_referral_agent.py  SpecialistReferralAgent
+    agent_set.py                  AgentSet: one instance of each, built fresh per decision run
+    runner.py                     AgentsSdkProvider: runs the three in parallel
+    context.py                    renders the claim file the agents read
+    prompts/                      one Markdown instruction file per agent
   pipeline/            verify.py, compose.py, service.py (DecisionService)
   api/                 FastAPI app, JWT auth, ASGI entry point
   evals/               harness, scoring, gate CLI (python -m claimsense.evals)
