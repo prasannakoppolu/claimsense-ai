@@ -73,7 +73,7 @@ def test_agent_failure_returns_labelled_fallback_with_facts(cases, retriever, se
     provider = ScriptedProvider(retriever, fail={"policy_coverage": "timed out after 20s"})
     r = asyncio.run(service_for(case, provider, settings).decide(principal(case), "CLM-1001", "c"))
     assert (r.outcome, r.outcome_source) == ("ESCALATE", "deterministic_fallback")
-    assert "timed out" in r.fallback_reason
+    assert r.basis.kind == "deterministic_fallback" and "timed out" in r.basis.fallback_reason
     assert str(r.deterministic.net_payable_if_covered) == "3350.00" and r.deterministic.source == "deterministic"
 
 
@@ -83,7 +83,7 @@ def test_fabricated_clause_citation_is_caught(cases, retriever, settings):
         retriever, cov=policy_coverage(applicable=["PM-2.1", "PM-7.7"]), retrieve=lambda _: ["PM-2.1"]
     )
     r = asyncio.run(service_for(case, provider, settings).decide(principal(case), "CLM-1001", "c"))
-    assert r.outcome_source == "deterministic_fallback" and "PM-7.7" in r.fallback_reason
+    assert r.outcome_source == "deterministic_fallback" and "PM-7.7" in r.basis.fallback_reason
     assert not next(j for j in r.judgments if j.dimension == "policy_coverage").citations_verified
 
 
@@ -119,3 +119,54 @@ def test_every_decision_is_a_draft_with_a_stored_version(cases, retriever, setti
     r = asyncio.run(svc.decide(principal(case), "CLM-1001", "c"))
     assert r.status == "DRAFT_PENDING_ADJUSTER" and r.requires_adjuster_confirmation is True
     assert drafts.history("CLM-1001")[0].draft_id == r.draft_id
+
+
+# ------------------------------------------------- typed decision basis (M3 item 5)
+
+
+def test_model_verdict_rule_and_fallback_are_different_types(cases, retriever, settings):
+    approve = asyncio.run(
+        service_for(cases["EC-001"], ScriptedProvider(retriever), settings).decide(
+            principal(cases["EC-001"]), "CLM-1001", "c"
+        )
+    )
+    lapsed = asyncio.run(
+        service_for(cases["EC-005"], ScriptedProvider(retriever), settings).decide(
+            principal(cases["EC-005"]), "CLM-1005", "c"
+        )
+    )
+    failed = asyncio.run(
+        service_for(cases["EC-001"], ScriptedProvider(retriever, fail={"policy_coverage": "boom"}), settings).decide(
+            principal(cases["EC-001"]), "CLM-1001", "c"
+        )
+    )
+    assert type(approve.basis).__name__ == "ModelVerdict" and approve.basis.citations_verified is True
+    assert type(lapsed.basis).__name__ == "DeterministicRule" and lapsed.basis.rule_clause_ids == ["PM-1.2"]
+    assert type(failed.basis).__name__ == "DeterministicFallback" and failed.outcome == "ESCALATE"
+    # The serialised label is derived from the type, so the two cannot disagree.
+    assert [json.loads(r.model_dump_json())["outcome_source"] for r in (approve, lapsed, failed)] == [
+        "model",
+        "deterministic",
+        "deterministic_fallback",
+    ]
+
+
+def test_model_verdict_names_the_agents_that_decided_it(cases, retriever, settings):
+    case = cases["EC-009"]
+    r = asyncio.run(
+        service_for(case, gold_scripted_provider(case, retriever), settings).decide(principal(case), "CLM-1009", "c")
+    )
+    assert (r.outcome, r.basis.kind, r.basis.deciding_dimensions) == (
+        "REFER_SIU",
+        "model_verdict",
+        ["fraud_consistency"],
+    )
+
+
+@pytest.mark.parametrize("case_id", ALL_CASES)
+def test_cited_clauses_are_always_a_subset_of_retrieved_clauses(case_id, cases, retriever, settings):
+    case = cases[case_id]
+    run = asyncio.run(run_case(case, gold_scripted_provider(case, retriever), settings))
+    for j in run.response.judgments if run.response else []:
+        if j.dimension == "policy_coverage" and j.citations_verified:
+            assert set(j.clause_citations) <= set(j.retrieved_clause_ids)

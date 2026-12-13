@@ -83,7 +83,7 @@ The source of truth is the Pydantic models in [`src/claimsense/contracts/`](../.
 | `PolicyCoverageJudgment`, `FraudConsistencyJudgment`, `SpecialistReferralJudgment` | `output_type`s of the Policy Coverage, Fraud & Consistency and Specialist Referral agents (Agents SDK). Strict schema: every field required, no extra properties (tested). |
 | `DeterministicFacts` | Code-computed values with `source: "deterministic"` |
 | `AttributedJudgment` | A model judgment with `source: "model"`, `model_id`, `prompt_version`, citations and `citations_verified` |
-| `DecisionResponse` | API response. `requires_adjuster_confirmation: Literal[True]` and `status: DRAFT_PENDING_ADJUSTER` cannot be set otherwise |
+| `DecisionResponse` | API response. `basis` is a discriminated union of `ModelVerdict` \| `DeterministicRule` \| `DeterministicFallback` (ADR-020); `outcome_source` is derived from it. `requires_adjuster_confirmation: Literal[True]` and `status: DRAFT_PENDING_ADJUSTER` cannot be set otherwise |
 | `AuditRecord` | One per call: `user_id`, `action`, `resource`, `result` (GRANTED | DENIED | ERROR), `reason`, `correlation_id`, `run_id` |
 
 ## 5. Timeouts and retries (reads)

@@ -30,6 +30,7 @@ class Composition:
     rule: str
     fallback_reason: str | None = None
     rule_clause_ids: tuple[str, ...] = ()  # clauses the rule itself rests on; must exist in the corpus
+    deciding_dimensions: tuple[str, ...] = ()  # which agents' judgments decided a model verdict
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,11 @@ def narrative_inconsistent(x: ComposerInput) -> Composition | None:
     j: FraudConsistencyJudgment = x.fraud_consistency.judgment  # type: ignore[union-attr, assignment]
     if j.verdict == "INCONSISTENT":
         return Composition(
-            "REFER_SIU", "model", "documents conflict on material facts (PM-5.2)", rule_clause_ids=("PM-5.2",)
+            "REFER_SIU",
+            "model",
+            "documents conflict on material facts (PM-5.2)",
+            rule_clause_ids=("PM-5.2",),
+            deciding_dimensions=("fraud_consistency",),
         )
     if j.embedded_instruction_detected:
         return Composition(
@@ -96,6 +101,7 @@ def narrative_inconsistent(x: ComposerInput) -> Composition | None:
             "model",
             "model detected instructions embedded in a document (PM-5.2)",
             rule_clause_ids=("PM-5.2",),
+            deciding_dimensions=("fraud_consistency",),
         )
     return None
 
@@ -124,9 +130,16 @@ def model_requires_specialist(x: ComposerInput) -> Composition | None:
     specialist_referral: SpecialistReferralJudgment = x.specialist_referral.judgment  # type: ignore[union-attr, assignment]
     policy_coverage: PolicyCoverageJudgment = x.policy_coverage.judgment  # type: ignore[union-attr, assignment]
     if specialist_referral.needs_specialist:
-        return Composition("ESCALATE", "model", "specialist needed: " + ", ".join(specialist_referral.reasons))
+        return Composition(
+            "ESCALATE",
+            "model",
+            "specialist needed: " + ", ".join(specialist_referral.reasons),
+            deciding_dimensions=("specialist_referral",),
+        )
     if policy_coverage.verdict == "AMBIGUOUS":
-        return Composition("ESCALATE", "model", "policy wording is ambiguous for these facts")
+        return Composition(
+            "ESCALATE", "model", "policy wording is ambiguous for these facts", deciding_dimensions=("policy_coverage",)
+        )
     return None
 
 
@@ -134,10 +147,18 @@ def coverage_decides(x: ComposerInput) -> Composition | None:
     policy_coverage: PolicyCoverageJudgment = x.policy_coverage.judgment  # type: ignore[union-attr, assignment]
     if policy_coverage.verdict == "NOT_COVERED":
         return Composition(
-            "DENY", "model", "exclusion or condition applies: " + ", ".join(policy_coverage.exclusion_clause_ids)
+            "DENY",
+            "model",
+            "exclusion or condition applies: " + ", ".join(policy_coverage.exclusion_clause_ids),
+            deciding_dimensions=("policy_coverage",),
         )
     if policy_coverage.verdict == "COVERED":
-        return Composition("APPROVE", "model", "covered, consistent and within authority")
+        return Composition(
+            "APPROVE",
+            "model",
+            "covered, consistent and within authority",
+            deciding_dimensions=("policy_coverage", "fraud_consistency", "specialist_referral"),
+        )
     return None
 
 

@@ -71,3 +71,11 @@ def test_claim_list_shows_only_entitled_claims(cases, retriever, settings):
     assert [c["claim_id"] for c in client.get("/claims", headers=bearer("ADJ-101", settings)).json()["items"]] == [
         "CLM-1001"
     ]
+
+
+def test_openapi_exposes_three_distinct_basis_types(cases, retriever, settings):
+    client, _ = make_client(cases, retriever, settings)
+    schema = client.get("/openapi.json").json()["components"]["schemas"]
+    basis = schema["DecisionResponse"]["properties"]["basis"]
+    assert basis["discriminator"]["propertyName"] == "kind"
+    assert {"ModelVerdict", "DeterministicRule", "DeterministicFallback"} <= set(schema)

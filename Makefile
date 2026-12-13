@@ -1,4 +1,4 @@
-.PHONY: help install lint format test check up down token decide eval eval-docker
+.PHONY: help install lint format test check up down smoke token decide eval eval-docker
 
 PY ?= python
 USER_ID ?= ADJ-101
@@ -26,6 +26,9 @@ check: lint test  ## Everything CI runs before the eval gate
 up:  ## Start the stack (single command)
 	docker compose up --build -d
 	@echo "API on http://localhost:8000  (docs: /docs)"
+
+smoke:  ## Smoke-test the running stack (health, 401, 403, deterministic DENY, labelled fallback)
+	$(PY) scripts/smoke_test.py --base-url http://localhost:8000
 
 down:  ## Stop the stack
 	docker compose down

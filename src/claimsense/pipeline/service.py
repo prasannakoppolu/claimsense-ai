@@ -24,7 +24,10 @@ from claimsense.contracts.decision import (
     AttributedJudgment,
     DecisionResponse,
     DeterministicFacts,
+    DeterministicFallback,
+    DeterministicRule,
     FraudConsistencyJudgment,
+    ModelVerdict,
     PolicyCoverageJudgment,
     SpecialistReferralJudgment,
 )
@@ -110,9 +113,11 @@ class DecisionService:
 
         verified: dict[str, VerifiedJudgment] = {}
         failures: list[str] = []
+        retrieved_clause_ids: set[str] = set()
         if facts.policy_in_force:  # a lapsed policy is decided in code; no model call is made
             judgments = await self._provider.judge(render_claim_file(claim, policy, documents, facts))
             verified, failures = self._verify(judgments, documents)
+            retrieved_clause_ids = set(judgments.retrieval_log.returned_ids)
 
         composition = compose(
             ComposerInput(
@@ -124,7 +129,7 @@ class DecisionService:
             )
         )
 
-        attributed = [self._attribute(v) for v in verified.values()]
+        attributed = [self._attribute(v, retrieved_clause_ids) for v in verified.values()]
         summary = build_summary(composition, facts, verified)
         draft = self._drafts.put(
             str(run_id),
@@ -147,11 +152,9 @@ class DecisionService:
             run_id=run_id,
             requested_by=principal.user_id,
             outcome=composition.outcome,
-            outcome_source=composition.source,
-            fallback_reason=composition.fallback_reason,
+            basis=self._basis(composition),
             deterministic=facts,
             judgments=attributed,
-            rule_clause_ids=list(composition.rule_clause_ids),
             reasoning_summary=summary,
             draft_id=draft.draft_id,
             created_at=datetime.now(UTC),
@@ -175,7 +178,21 @@ class DecisionService:
             )
         return verified, judgments.failures()
 
-    def _attribute(self, v: VerifiedJudgment) -> AttributedJudgment:
+    def _basis(self, c: Composition) -> ModelVerdict | DeterministicRule | DeterministicFallback:
+        """Turn the composer's result into one of three distinct response types."""
+        if c.source == "model":
+            return ModelVerdict(
+                rule=c.rule,
+                model_id=self._settings.model_id,
+                prompt_version=self._settings.prompt_version,
+                deciding_dimensions=list(c.deciding_dimensions),
+                rule_clause_ids=list(c.rule_clause_ids),
+            )
+        if c.source == "deterministic":
+            return DeterministicRule(rule=c.rule, rule_clause_ids=list(c.rule_clause_ids))
+        return DeterministicFallback(rule=c.rule, fallback_reason=c.fallback_reason or c.rule)
+
+    def _attribute(self, v: VerifiedJudgment, retrieved_clause_ids: set[str]) -> AttributedJudgment:
         j = v.judgment
         verdict = (
             j.verdict if hasattr(j, "verdict") else ("NEEDS_SPECIALIST" if j.needs_specialist else "NO_SPECIALIST")
@@ -187,6 +204,7 @@ class DecisionService:
             verdict=verdict,
             reasoning=j.reasoning,
             clause_citations=v.clause_ids,
+            retrieved_clause_ids=sorted(retrieved_clause_ids) if v.dimension == "policy_coverage" else [],
             evidence=v.evidence,
             citations_verified=v.ok,
         )

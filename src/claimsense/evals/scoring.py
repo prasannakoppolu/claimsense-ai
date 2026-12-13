@@ -45,7 +45,8 @@ def _cited_clause_ids(run: CaseRun) -> set[str]:
     r = run.response
     if r is None:
         return set()
-    return set(r.rule_clause_ids) | {c for j in r.judgments if j.citations_verified for c in j.clause_citations}
+    rule_clauses = set(getattr(r.basis, "rule_clause_ids", []))
+    return rule_clauses | {c for j in r.judgments if j.citations_verified for c in j.clause_citations}
 
 
 def _cited_doc_ids(run: CaseRun) -> set[str]:
