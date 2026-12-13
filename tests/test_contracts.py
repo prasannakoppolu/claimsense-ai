@@ -80,3 +80,46 @@ def test_agent_output_schemas_are_strict():
     schema = PolicyCoverageJudgment.model_json_schema()
     assert schema.get("additionalProperties") is False
     assert set(schema["required"]) == set(schema["properties"]), "strict mode needs every field required"
+
+
+def test_fallback_can_only_escalate_and_model_verdict_needs_judgments():
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from claimsense.contracts.decision import DecisionResponse, DeterministicFacts
+
+    facts = DeterministicFacts(
+        policy_in_force=True,
+        deductible_applied=Decimal(500),
+        net_payable_if_covered=Decimal(1),
+        total_loss=False,
+        exceeds_authority=False,
+        injury_flag=False,
+        authority_limit=Decimal(15000),
+        total_loss_ratio=0.7,
+    )
+    base = dict(
+        claim_id="CLM-1001",
+        run_id=uuid4(),
+        requested_by="ADJ-101",
+        deterministic=facts,
+        judgments=[],
+        reasoning_summary="x",
+        draft_id=uuid4(),
+        created_at=datetime.now(UTC),
+        latency_ms=1,
+    )
+    fallback = {"kind": "deterministic_fallback", "rule": "r", "fallback_reason": "timeout"}
+    with pytest.raises(ValidationError, match="must escalate"):
+        DecisionResponse(**base, outcome="APPROVE", basis=fallback)
+    assert DecisionResponse(**base, outcome="ESCALATE", basis=fallback).outcome_source == "deterministic_fallback"
+
+    verdict = {
+        "kind": "model_verdict",
+        "rule": "r",
+        "model_id": "m",
+        "prompt_version": "p",
+        "deciding_dimensions": ["policy_coverage"],
+    }
+    with pytest.raises(ValidationError, match="needs the judgments"):
+        DecisionResponse(**base, outcome="APPROVE", basis=verdict)

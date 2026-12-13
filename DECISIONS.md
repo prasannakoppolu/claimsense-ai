@@ -252,3 +252,36 @@ Prompt files, `AgentSet` fields, the `dimension` values in `AttributedJudgment`,
 
 **Alternatives considered.**
 - *Subclass the SDK's `Agent` dataclass directly.* Dropped: it couples our classes to SDK internals such as `clone()` and dataclass fields. Composition (`self.sdk_agent`) keeps the SDK behind one attribute.
+
+---
+
+## ADR-020 — Model verdicts, deterministic rules and fallbacks are three different types
+**Date:** 2026-12-13 · **Status:** Accepted (supersedes the `outcome_source` / `fallback_reason` / `rule_clause_ids` fields of ADR-017)
+
+**Decision.** `DecisionResponse.basis` is a discriminated union, keyed by `kind`:
+- **`ModelVerdict`** requires `model_id`, `prompt_version`, `deciding_dimensions` (which agents decided it) and `citations_verified: true`.
+- **`DeterministicRule`** requires the `rule` and the `rule_clause_ids` it rests on.
+- **`DeterministicFallback`** requires a non-empty `fallback_reason`.
+
+`outcome_source` is no longer a stored field. It is computed from `basis.kind`, so the label can't disagree with the type. A validator rejects a fallback whose outcome isn't `ESCALATE`, and a model verdict with no judgments. Each Policy Coverage judgment also returns `retrieved_clause_ids` next to its `clause_citations`.
+
+**Reason.** The brief asks that a model verdict be distinguishable from deterministic fallback "rather than appearing as the same type of output". A label on one shared shape meets the letter, but types meet the intent. A client, the OpenAPI schema, or a reviewer can tell the three apart from structure alone, and each carries only the evidence that applies to it. Showing retrieved IDs next to cited IDs makes "cites what was actually retrieved" checkable by reading one response.
+
+**Alternatives considered.**
+- *Keep the `outcome_source` label.* Dropped: the label and its fields could drift apart.
+- *Three separate endpoints or response classes.* Dropped: callers would need to branch before parsing. One response with a typed `basis` keeps a single contract.
+
+**Consequence.** This is a breaking change to the response shape (`fallback_reason` and `rule_clause_ids` move into `basis`). It is acceptable before the first deployment.
+
+---
+
+## ADR-021 — Build and smoke-test the container on every run; push only after the gate
+**Date:** 2026-12-13 · **Status:** Accepted (refines ADR-017's CI layout)
+
+**Decision.** CI has four jobs. `image-build-smoke` runs after `test` on every pull request and push: it builds the image, starts the stack with `docker compose up --wait` (one command), and runs `scripts/smoke_test.py` (health, 401, 403 without claim data, deterministic `DENY`, labelled fallback). `image-push` needs **both** `eval-gate` and `image-build-smoke`, and runs only on `main` and tags.
+
+**Reason.** Previously the image was built only inside the gated push job. With the gate failing closed (no API key yet), the image had never been built anywhere, so the container deliverable had no evidence. Splitting build from push evidences the container on every run without weakening the gate. Nothing reaches a registry unless the evaluation passed.
+
+**Alternatives considered.**
+- *Build only after the gate.* Dropped: it leaves the container untested whenever the gate is red, and that is exactly when you need to know it still builds.
+- *Push an "unverified" tag before the gate.* Dropped: it defeats the point of the gate.

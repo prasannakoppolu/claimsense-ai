@@ -1,7 +1,15 @@
 name: ci
 
-# test → eval-gate → image. The image job depends on the eval gate, so a failing
-# (or missing) evaluation blocks the image push. Images are pushed only from main and tags.
+# Pipeline:
+#
+#   test ──┬── eval-gate ──────────┐
+#          │                       ├── image-push   (main / tags only)
+#          └── image-build-smoke ──┘
+#
+# - image-build-smoke builds the image and starts the stack with ONE command
+#   (docker compose up --wait) on every run, so the container is always evidenced.
+# - image-push needs BOTH the eval gate and the smoke test. A failing (or missing)
+#   evaluation blocks the push; nothing reaches a registry without passing the gate.
 on:
   pull_request:
   push:
@@ -61,8 +69,44 @@ jobs:
           path: reports/eval.json
           if-no-files-found: warn
 
-  image:
-    needs: eval-gate
+  image-build-smoke:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Shared by the container (via docker-compose.yml) and the smoke test's token minting.
+      CLAIMSENSE_JWT_SECRET: ci-smoke-secret-not-used-anywhere-else-0001
+      # Deliberately no OPENAI_API_KEY: the smoke test asserts a labelled fallback.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: claimsense-api:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start the stack with a single command
+        run: docker compose up --detach --no-build --wait --wait-timeout 90
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Smoke test the running stack
+        run: python scripts/smoke_test.py --base-url http://localhost:8000
+      - name: Container logs
+        if: always()
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
+
+  image-push:
+    needs: [eval-gate, image-build-smoke]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -80,17 +124,16 @@ jobs:
             type=ref,event=branch
             type=ref,event=tag
       - name: Log in to GHCR
-        if: github.event_name == 'push'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build (and push on main/tags)
+      - name: Build and push (only reached when the eval gate passed)
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: ${{ github.event_name == 'push' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -98,13 +141,13 @@ jobs:
 
       # Amazon ECR (Milestone 4 deployment target). Runs only once the AWS role is configured.
       - name: Configure AWS credentials (OIDC)
-        if: github.event_name == 'push' && vars.AWS_ROLE_ARN != ''
+        if: vars.AWS_ROLE_ARN != ''
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
       - name: Push to ECR
-        if: github.event_name == 'push' && vars.AWS_ROLE_ARN != ''
+        if: vars.AWS_ROLE_ARN != ''
         run: |
           REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${{ vars.AWS_REGION || 'us-east-1' }}.amazonaws.com
           aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"

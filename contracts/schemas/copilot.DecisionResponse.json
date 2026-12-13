@@ -2,6 +2,7 @@
   "$defs": {
     "AttributedJudgment": {
       "additionalProperties": false,
+      "description": "One agent's judgment as returned to the adjuster, with its citations and their check result.",
       "properties": {
         "dimension": {
           "enum": [
@@ -39,6 +40,14 @@
             "type": "string"
           },
           "title": "Clause Citations",
+          "type": "array"
+        },
+        "retrieved_clause_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Retrieved Clause Ids",
           "type": "array"
         },
         "evidence": {
@@ -158,6 +167,63 @@
       "title": "DeterministicFacts",
       "type": "object"
     },
+    "DeterministicFallback": {
+      "additionalProperties": false,
+      "description": "No trustworthy model judgment was available, so code escalated the claim. Always ESCALATE.",
+      "properties": {
+        "kind": {
+          "const": "deterministic_fallback",
+          "default": "deterministic_fallback",
+          "title": "Kind",
+          "type": "string"
+        },
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "fallback_reason": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Fallback Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "fallback_reason"
+      ],
+      "title": "DeterministicFallback",
+      "type": "object"
+    },
+    "DeterministicRule": {
+      "additionalProperties": false,
+      "description": "The outcome was decided by a code rule (lapsed policy, injury, total loss, authority, injection).",
+      "properties": {
+        "kind": {
+          "const": "deterministic_rule",
+          "default": "deterministic_rule",
+          "title": "Kind",
+          "type": "string"
+        },
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "rule_clause_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Rule Clause Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rule"
+      ],
+      "title": "DeterministicRule",
+      "type": "object"
+    },
     "EvidenceCitation": {
       "additionalProperties": false,
       "properties": {
@@ -175,6 +241,65 @@
         "excerpt"
       ],
       "title": "EvidenceCitation",
+      "type": "object"
+    },
+    "ModelVerdict": {
+      "additionalProperties": false,
+      "description": "The outcome rests on model judgment whose citations all passed verification.",
+      "properties": {
+        "kind": {
+          "const": "model_verdict",
+          "default": "model_verdict",
+          "title": "Kind",
+          "type": "string"
+        },
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "deciding_dimensions": {
+          "items": {
+            "enum": [
+              "policy_coverage",
+              "fraud_consistency",
+              "specialist_referral"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Deciding Dimensions",
+          "type": "array"
+        },
+        "rule_clause_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Rule Clause Ids",
+          "type": "array"
+        },
+        "citations_verified": {
+          "const": true,
+          "default": true,
+          "title": "Citations Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rule",
+        "model_id",
+        "prompt_version",
+        "deciding_dimensions"
+      ],
+      "title": "ModelVerdict",
       "type": "object"
     }
   },
@@ -205,25 +330,27 @@
       "title": "Outcome",
       "type": "string"
     },
-    "outcome_source": {
-      "enum": [
-        "model",
-        "deterministic",
-        "deterministic_fallback"
-      ],
-      "title": "Outcome Source",
-      "type": "string"
-    },
-    "fallback_reason": {
-      "anyOf": [
+    "basis": {
+      "discriminator": {
+        "mapping": {
+          "deterministic_fallback": "#/$defs/DeterministicFallback",
+          "deterministic_rule": "#/$defs/DeterministicRule",
+          "model_verdict": "#/$defs/ModelVerdict"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
         {
-          "type": "string"
+          "$ref": "#/$defs/ModelVerdict"
         },
         {
-          "type": "null"
+          "$ref": "#/$defs/DeterministicRule"
+        },
+        {
+          "$ref": "#/$defs/DeterministicFallback"
         }
       ],
-      "title": "Fallback Reason"
+      "title": "Basis"
     },
     "deterministic": {
       "$ref": "#/$defs/DeterministicFacts"
@@ -233,14 +360,6 @@
         "$ref": "#/$defs/AttributedJudgment"
       },
       "title": "Judgments",
-      "type": "array"
-    },
-    "rule_clause_ids": {
-      "default": [],
-      "items": {
-        "type": "string"
-      },
-      "title": "Rule Clause Ids",
       "type": "array"
     },
     "reasoning_summary": {
@@ -281,8 +400,7 @@
     "run_id",
     "requested_by",
     "outcome",
-    "outcome_source",
-    "fallback_reason",
+    "basis",
     "deterministic",
     "judgments",
     "reasoning_summary",

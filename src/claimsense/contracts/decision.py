@@ -7,10 +7,10 @@ Every judgment carries its citations. Every deterministic value carries
 """
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field, model_validator
 
 from .common import ClaimId, Contract, Money, Outcome, UserId
 
@@ -74,17 +74,63 @@ class DeterministicFacts(Contract):
 
 # ---------- API response ----------
 
+Dimension = Literal["policy_coverage", "fraud_consistency", "specialist_referral"]
+
 
 class AttributedJudgment(Contract):
-    dimension: Literal["policy_coverage", "fraud_consistency", "specialist_referral"]
+    """One agent's judgment as returned to the adjuster, with its citations and their check result."""
+
+    dimension: Dimension
     source: Literal["model"] = "model"
     model_id: str
     prompt_version: str
     verdict: str
     reasoning: str
     clause_citations: list[str]
+    # Clause IDs the clause search returned in this run. Verified citations are always a subset.
+    retrieved_clause_ids: list[str] = []
     evidence: list[EvidenceCitation]
     citations_verified: bool
+
+
+# ---------- Decision basis: three distinct types, never the same shape (Milestone 3, item 5) ----------
+
+
+class ModelVerdict(Contract):
+    """The outcome rests on model judgment whose citations all passed verification."""
+
+    kind: Literal["model_verdict"] = "model_verdict"
+    rule: str
+    model_id: str
+    prompt_version: str
+    deciding_dimensions: Annotated[list[Dimension], Field(min_length=1)]
+    rule_clause_ids: list[str] = []
+    citations_verified: Literal[True] = True
+
+
+class DeterministicRule(Contract):
+    """The outcome was decided by a code rule (lapsed policy, injury, total loss, authority, injection)."""
+
+    kind: Literal["deterministic_rule"] = "deterministic_rule"
+    rule: str
+    rule_clause_ids: list[str] = []
+
+
+class DeterministicFallback(Contract):
+    """No trustworthy model judgment was available, so code escalated the claim. Always ESCALATE."""
+
+    kind: Literal["deterministic_fallback"] = "deterministic_fallback"
+    rule: str
+    fallback_reason: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+
+
+DecisionBasis = Annotated[ModelVerdict | DeterministicRule | DeterministicFallback, Field(discriminator="kind")]
+
+_SOURCE_BY_KIND = {
+    "model_verdict": "model",
+    "deterministic_rule": "deterministic",
+    "deterministic_fallback": "deterministic_fallback",
+}
 
 
 class DecisionResponse(Contract):
@@ -92,18 +138,28 @@ class DecisionResponse(Contract):
     run_id: UUID
     requested_by: UserId
     outcome: Outcome
-    outcome_source: Literal["model", "deterministic", "deterministic_fallback"]
-    fallback_reason: str | None
+    basis: DecisionBasis
     deterministic: DeterministicFacts
-    judgments: list[AttributedJudgment]  # empty when outcome_source is deterministic
-    # Clauses the deciding precedence rule rests on (e.g. PM-1.2 for a lapsed policy). Deterministic.
-    rule_clause_ids: list[str] = []
+    judgments: list[AttributedJudgment]  # empty when no model was consulted
     reasoning_summary: Annotated[str, StringConstraints(max_length=4000)]
     status: Literal["DRAFT_PENDING_ADJUSTER"] = "DRAFT_PENDING_ADJUSTER"
     requires_adjuster_confirmation: Literal[True] = True
     draft_id: UUID
     created_at: datetime
     latency_ms: Annotated[int, Field(ge=0)]
+
+    @computed_field  # derived from `basis`, so the label and the type can never disagree
+    @property
+    def outcome_source(self) -> Literal["model", "deterministic", "deterministic_fallback"]:
+        return _SOURCE_BY_KIND[self.basis.kind]  # type: ignore[return-value]
+
+    @model_validator(mode="after")
+    def _basis_is_consistent(self) -> Self:
+        if isinstance(self.basis, DeterministicFallback) and self.outcome != "ESCALATE":
+            raise ValueError("a deterministic fallback must escalate")
+        if isinstance(self.basis, ModelVerdict) and not self.judgments:
+            raise ValueError("a model verdict needs the judgments it rests on")
+        return self
 
 
 class AuditRecord(Contract):
