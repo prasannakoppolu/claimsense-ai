@@ -285,3 +285,60 @@ Prompt files, `AgentSet` fields, the `dimension` values in `AttributedJudgment`,
 **Alternatives considered.**
 - *Build only after the gate.* Dropped: it leaves the container untested whenever the gate is red, and that is exactly when you need to know it still builds.
 - *Push an "unverified" tag before the gate.* Dropped: it defeats the point of the gate.
+
+---
+
+## ADR-022 — The data access boundary is its own service; calls carry the service AND the user
+**Date:** 2026-12-17 · **Status:** Accepted (implements ADR-010)
+
+**Decision.** `data-access` is a separate FastAPI service and container in front of the synthetic CMS/PAS/DMS. The co-pilot API never holds claim data of its own: it reaches the boundary over HTTP through `HttpClaimsRepository`, obtained **for** the requesting principal. Each call carries:
+- `Authorization: Bearer <service JWT>`: minted per call, 2-minute life, audience `claimsense-data-access`, signed with a separate service secret;
+- `X-User-Token: <the user's JWT>`: on behalf of the user;
+- `X-Correlation-Id`.
+
+The boundary verifies both tokens and re-checks entitlement for the actual user.
+
+**Reason.** A boundary the co-pilot could bypass would not be a boundary. Requiring both tokens means a leaked service token reads nothing without a valid user, and a user token alone can't call the internal REST interface. Separate signing secrets stop one token type being passed off as the other.
+
+**Alternatives considered.**
+- *Trust an `X-Acting-User` header from the service* (the Milestone 2 design). Dropped: it lets a compromised co-pilot claim to be anyone.
+- *Keep data access in-process.* Dropped: there would be no independently deployable or auditable boundary.
+
+---
+
+## ADR-023 — RBAC: role permissions plus record-level entitlement, in one module
+**Date:** 2026-12-17 · **Status:** Accepted
+
+**Decision.** `security/rbac.py` holds the full matrix: actions × roles (ADJUSTER, SUPERVISOR, a new read-only AUDITOR), plus record-level entitlement for claim-scoped actions. `CONFIRM_DECISION` is limited to the assigned adjuster. Auditors can read the audit trail and no claim content. Both services call `authorize()`; no prompt mentions permissions.
+
+**Reason.** One table is easier to review, test and defend than checks scattered through routes. The accountable decision stays with the licensed adjuster (charter, SoW §1). An auditor role gives traceability without widening access to claims.
+
+**Alternatives considered.**
+- *Scopes only.* Dropped: scopes can't express "only claims assigned to you".
+- *Let supervisors confirm.* Dropped for now: it changes who is accountable, which is a client decision, not a technical one.
+
+---
+
+## ADR-024 — Audit: per layer, joined by correlation ID, hash-chained, verifiable offline
+**Date:** 2026-12-17 · **Status:** Accepted (extends ADR-002 and ADR-010)
+
+**Decision.** Each service writes its own append-only JSONL audit file (`copilot-api.jsonl`, `data-access.jsonl`, with MCP calls marked `layer=mcp`). Every record carries user, caller, action, resource, result, reason and correlation ID, plus `prev_hash` and `record_hash` (SHA-256). Requests refused for a missing or invalid token are recorded as `AUTHENTICATE … DENIED`, including at the MCP endpoint, where an ASGI wrapper records them before the SDK refuses. `scripts/verify_audit.py` checks the chains and fields without running any service code.
+
+**Reason.** "Independently traceable" means someone other than the service can check the trail and follow one request through both layers. Hash-chaining makes a silent edit or deletion detectable. Recording the unverified subject of a rejected token helps investigation without ever being used for access.
+
+**Alternatives considered.**
+- *One shared audit store.* Deferred to AWS (CloudWatch Logs / an append-only table). Separate files keep the layers independent for now.
+- *Audit only granted calls.* Rejected by the brief.
+
+---
+
+## ADR-025 — An MCP server on the boundary, read-only, behind the same Gate
+**Date:** 2026-12-17 · **Status:** Accepted
+
+**Decision.** The boundary exposes a streamable-HTTP MCP server at `/mcp`, built with the MCP Python SDK v2. It has four read-only tools (`list_my_claims`, `get_claim`, `get_claim_policy`, `get_claim_documents`). Authentication uses the SDK's `TokenVerifier` with our user-token verification. Every tool goes through the same `Gate` as REST, so RBAC and audit are identical, and refusals return `FORBIDDEN` without data. The co-pilot's agents still do **not** get MCP or data tools (ADR-014).
+
+**Reason.** It lets an adjuster's own assistant read their claims through the same trust boundary, rather than through a side door with its own rules. Keeping it read-only and off the agents avoids widening the attack surface the agents present to prompt injection.
+
+**Alternatives considered.**
+- *Give the agents MCP tools to fetch data themselves.* Dropped: a document-borne injection could then steer which records are fetched.
+- *A separate MCP service.* Dropped: a second place to keep the RBAC in step.

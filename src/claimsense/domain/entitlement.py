@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from claimsense.contracts.cms import Claim
 
-Role = Literal["ADJUSTER", "SUPERVISOR"]
+Role = Literal["ADJUSTER", "SUPERVISOR", "AUDITOR"]
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,8 @@ class Principal:
     user_id: str
     role: Role
     regions: frozenset[str]
+    # The verified bearer token, forwarded on-behalf-of the user to the data access boundary.
+    token: str = field(default="", repr=False, compare=False)
 
 
 class AccessDenied(Exception):

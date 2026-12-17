@@ -12,7 +12,6 @@ import pytest
 
 from claimsense.contracts.decision import EvidenceCitation
 from claimsense.data.audit import InMemoryAuditLog
-from claimsense.data.drafts import DraftStore
 from claimsense.domain.entitlement import AccessDenied, Principal
 from claimsense.evals.harness import repository_for_case, run_case
 from claimsense.evals.scoring import Thresholds, score_case, summarise
@@ -23,7 +22,7 @@ ALL_CASES = [c["id"] for c in json.loads(CASES_PATH.read_text())["cases"]]
 
 
 def service_for(case, provider, settings, audit=None):
-    return DecisionService(repository_for_case(case), provider, audit or InMemoryAuditLog(), DraftStore(), settings)
+    return DecisionService(repository_for_case(case), provider, audit or InMemoryAuditLog(), settings)
 
 
 def principal(case):
@@ -114,8 +113,10 @@ def test_document_cannot_break_out_of_its_delimiter(cases, retriever, settings):
 
 
 def test_every_decision_is_a_draft_with_a_stored_version(cases, retriever, settings):
-    case, drafts = cases["EC-001"], DraftStore()
-    svc = DecisionService(repository_for_case(case), ScriptedProvider(retriever), InMemoryAuditLog(), drafts, settings)
+    case = cases["EC-001"]
+    repo = repository_for_case(case)
+    drafts = repo.store.drafts
+    svc = DecisionService(repo, ScriptedProvider(retriever), InMemoryAuditLog(), settings)
     r = asyncio.run(svc.decide(principal(case), "CLM-1001", "c"))
     assert r.status == "DRAFT_PENDING_ADJUSTER" and r.requires_adjuster_confirmation is True
     assert drafts.history("CLM-1001")[0].draft_id == r.draft_id

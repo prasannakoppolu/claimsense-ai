@@ -4,11 +4,10 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from claimsense.api.app import create_app
-from claimsense.api.auth import mint_token
 from claimsense.data.audit import InMemoryAuditLog
-from claimsense.data.drafts import DraftStore
 from claimsense.evals.harness import repository_for_case
 from claimsense.pipeline import DecisionService
+from claimsense.security.tokens import mint_user_token
 from tests.conftest import ScriptedProvider
 
 PUBLIC_ROUTES = {"/healthz", "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
@@ -16,13 +15,13 @@ PUBLIC_ROUTES = {"/healthz", "/openapi.json", "/docs", "/docs/oauth2-redirect", 
 
 def make_client(cases, retriever, settings):
     service = DecisionService(
-        repository_for_case(cases["EC-001"]), ScriptedProvider(retriever), InMemoryAuditLog(), DraftStore(), settings
+        repository_for_case(cases["EC-001"]), ScriptedProvider(retriever), InMemoryAuditLog(), settings
     )
     return TestClient(create_app(service, settings)), service
 
 
 def bearer(user, settings, role="ADJUSTER", regions=("CENTRAL",)):
-    return {"Authorization": f"Bearer {mint_token(user, role, list(regions), settings)}"}
+    return {"Authorization": f"Bearer {mint_user_token(user, role, list(regions), settings)}"}
 
 
 def test_every_data_route_requires_auth(cases, retriever, settings):
@@ -43,7 +42,7 @@ def test_missing_token_is_401_and_audited(cases, retriever, settings):
 
 def test_tampered_token_is_401(cases, retriever, settings):
     client, _ = make_client(cases, retriever, settings)
-    token = mint_token("ADJ-101", "ADJUSTER", ["CENTRAL"], settings) + "x"
+    token = mint_user_token("ADJ-101", "ADJUSTER", ["CENTRAL"], settings) + "x"
     assert client.post("/claims/CLM-1001/decision", headers={"Authorization": f"Bearer {token}"}).status_code == 401
 
 

@@ -66,6 +66,12 @@ class ClaimList(Contract):
     items: list[ClaimSummary]
 
 
+class ClaimRecordList(Contract):
+    """Full claim records the acting user is entitled to (data access boundary, GET /cms/claims)."""
+
+    items: list[Claim]
+
+
 class DecisionCitation(Contract):
     kind: Literal["clause", "document"]
     ref_id: ClauseId | DocId

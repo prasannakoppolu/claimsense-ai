@@ -1,19 +1,49 @@
 # Single-command local stack:   docker compose up --build
+#   data-access  :8001   the data access boundary (REST for the co-pilot, MCP at /mcp)
+#   api          :8000   the co-pilot API; reaches claims data ONLY through data-access
 # Run the evaluation gate:      docker compose --profile eval run --rm eval
+#
+# Audit trails are written to ./var/audit/<service>.jsonl (hash-chained; verify with
+# `python scripts/verify_audit.py var/audit/*.jsonl`). Create the folder first: `make up` does.
+
+x-secrets: &secrets
+  CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-insecure-secret-change-me-000}
+  CLAIMSENSE_SERVICE_JWT_SECRET: ${CLAIMSENSE_SERVICE_JWT_SECRET:-dev-only-insecure-service-secret-change-me}
+
 services:
-  api:
+  data-access:
     build: .
     image: claimsense-api:local
+    ports:
+      - "8001:8001"
+    environment:
+      <<: *secrets
+      CLAIMSENSE_SERVICE: data-access
+      PORT: "8001"
+      CLAIMSENSE_AUDIT_LOG: /app/var/audit/data-access.jsonl
+      CLAIMSENSE_MCP_PUBLIC_URL: http://localhost:8001/mcp
+    volumes:
+      - ./var/audit:/app/var/audit
+    restart: unless-stopped
+
+  api:
+    image: claimsense-api:local
+    depends_on:
+      data-access:
+        condition: service_healthy
     ports:
       - "8000:8000"
     env_file:
       - path: .env
         required: false
     environment:
-      CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-insecure-secret-change-me-000}
-      CLAIMSENSE_AUDIT_LOG: /app/var/audit.jsonl
+      <<: *secrets
+      CLAIMSENSE_SERVICE: api
+      PORT: "8000"
+      CLAIMSENSE_DATA_ACCESS_URL: http://data-access:8001
+      CLAIMSENSE_AUDIT_LOG: /app/var/audit/copilot-api.jsonl
     volumes:
-      - audit:/app/var
+      - ./var/audit:/app/var/audit
     restart: unless-stopped
 
   eval:
@@ -26,6 +56,3 @@ services:
               "--repeats", "1", "--report", "/app/reports/eval.json"]
     volumes:
       - ./reports:/app/reports
-
-volumes:
-  audit: {}

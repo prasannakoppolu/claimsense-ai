@@ -27,5 +27,10 @@
       "CENTRAL",
       "NORTH"
     ]
+  },
+  {
+    "user_id": "AUD-500",
+    "role": "AUDITOR",
+    "regions": []
   }
 ]

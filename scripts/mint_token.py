@@ -11,8 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from claimsense.api.auth import mint_token  # noqa: E402
 from claimsense.config import Settings  # noqa: E402
+from claimsense.security.tokens import mint_user_token  # noqa: E402
 
 
 def main() -> int:
@@ -25,7 +25,7 @@ def main() -> int:
     if user is None:
         print(f"unknown user {sys.argv[1]!r}; known: {', '.join(sorted(users))}", file=sys.stderr)
         return 1
-    print(mint_token(user["user_id"], user["role"], user["regions"], settings))
+    print(mint_user_token(user["user_id"], user["role"], user["regions"], settings))
     return 0
 
 

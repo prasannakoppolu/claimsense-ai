@@ -48,6 +48,7 @@ USERS = [
     {"user_id": "ADJ-202", "role": "ADJUSTER", "regions": ["CENTRAL"]},
     {"user_id": "ADJ-303", "role": "ADJUSTER", "regions": ["NORTH"]},
     {"user_id": "SUP-900", "role": "SUPERVISOR", "regions": ["CENTRAL", "NORTH"]},
+    {"user_id": "AUD-500", "role": "AUDITOR", "regions": []},
 ]
 SCENARIOS = [  # (name, weight)
     ("clean_collision", 30),

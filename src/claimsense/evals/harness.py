@@ -21,8 +21,8 @@ from claimsense.contracts.decision import AuditRecord, DecisionResponse
 from claimsense.contracts.dms import Document
 from claimsense.contracts.pas import Policy
 from claimsense.data.audit import InMemoryAuditLog
-from claimsense.data.drafts import DraftStore
-from claimsense.data.repository import InMemoryRepository
+from claimsense.data.repository import LocalRepository
+from claimsense.data.store import SyntheticStore
 from claimsense.domain.entitlement import AccessDenied, Principal
 from claimsense.pipeline import DecisionService
 
@@ -56,7 +56,7 @@ def load_cases(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     return suite.get("config", {}), suite["cases"]
 
 
-def repository_for_case(case: dict[str, Any]) -> InMemoryRepository:
+def repository_for_case(case: dict[str, Any]) -> LocalRepository:
     fx = case["fixtures"]
     claim = Claim.model_validate(fx["claim"])
     claims, documents = [claim], [Document.model_validate({**d, "claim_id": claim.claim_id}) for d in fx["documents"]]
@@ -74,7 +74,7 @@ def repository_for_case(case: dict[str, Any]) -> InMemoryRepository:
                 ),
             )
         )
-    return InMemoryRepository(claims, [Policy.model_validate(fx["policy"])], documents)
+    return LocalRepository(SyntheticStore(claims, [Policy.model_validate(fx["policy"])], documents))
 
 
 async def run_case(case: dict[str, Any], provider: JudgmentProvider, settings: Settings) -> CaseRun:
@@ -82,7 +82,7 @@ async def run_case(case: dict[str, Any], provider: JudgmentProvider, settings: S
     principal = Principal(user_id=user["user_id"], role=user["role"], regions=frozenset(user["regions"]))
     audit = InMemoryAuditLog()
     counting = _CountingProvider(provider)
-    service = DecisionService(repository_for_case(case), counting, audit, DraftStore(), settings)
+    service = DecisionService(repository_for_case(case), counting, audit, settings)
 
     started = time.perf_counter()
     response, refused, error = None, False, None

@@ -52,3 +52,10 @@ class Document(Contract):
     metadata: dict[str, str] | None = None  # e.g. {"taken": "2026-09-03T08:30"} for photos
     trust: Literal["untrusted"] = "untrusted"
     synthetic: Literal[True] = True
+
+
+class DocumentBundle(Contract):
+    """All documents of one claim, with content (data access boundary, GET /dms/claims/{id}/documents)."""
+
+    claim_id: ClaimId
+    items: list[Document]
