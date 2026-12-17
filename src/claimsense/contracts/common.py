@@ -23,7 +23,7 @@ Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 ClaimId = Annotated[str, StringConstraints(pattern=r"^CLM-\d{4}$")]
 PolicyId = Annotated[str, StringConstraints(pattern=r"^POL-\d{5}$")]
 DocId = Annotated[str, StringConstraints(pattern=r"^DOC-[A-Z0-9-]+$")]
-UserId = Annotated[str, StringConstraints(pattern=r"^(ADJ|SUP)-\d{3}$")]
+UserId = Annotated[str, StringConstraints(pattern=r"^(ADJ|SUP|AUD)-\d{3}$")]
 ClauseId = Annotated[str, StringConstraints(pattern=r"^(PM-\d+\.\d+|END-[A-Z]+)$")]
 WordingVersion = Annotated[str, StringConstraints(pattern=r"^PM-\d{4}\.\d+$")]
 
@@ -46,6 +46,7 @@ class ErrorResponse(Contract):
         "IDEMPOTENCY_CONFLICT",
         "STATE_CONFLICT",
         "UPSTREAM_TIMEOUT",
+        "UPSTREAM_UNAVAILABLE",
         "INTERNAL",
     ]
     message: Annotated[str, StringConstraints(max_length=300)]

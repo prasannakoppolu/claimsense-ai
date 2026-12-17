@@ -1,4 +1,4 @@
-.PHONY: help install lint format test check up down smoke token decide eval eval-docker
+.PHONY: help install lint format test check up down smoke two-user-test verify-audit token decide eval eval-docker
 
 PY ?= python
 USER_ID ?= ADJ-101
@@ -23,12 +23,19 @@ test:  ## Unit and pipeline tests (no network)
 check: lint test  ## Everything CI runs before the eval gate
 	$(PY) scripts/validate_evals.py
 
-up:  ## Start the stack (single command)
-	docker compose up --build -d
-	@echo "API on http://localhost:8000  (docs: /docs)"
+up:  ## Start the stack (single command): data-access on :8001, co-pilot API on :8000
+	mkdir -p var/audit && chmod a+rwx var/audit
+	docker compose up --build --detach --wait
+	@echo "API on http://localhost:8000 (docs: /docs) · data access boundary on http://localhost:8001 (MCP: /mcp)"
 
 smoke:  ## Smoke-test the running stack (health, 401, 403, deterministic DENY, labelled fallback)
 	$(PY) scripts/smoke_test.py --base-url http://localhost:8000
+
+two-user-test:  ## Record the two-user access test against the running stack
+	$(PY) scripts/two_user_test.py --api-url http://localhost:8000 --audit-dir var/audit --out reports/two-user-test
+
+verify-audit:  ## Independently verify both audit trails (hash chains, required fields)
+	$(PY) scripts/verify_audit.py var/audit/*.jsonl
 
 down:  ## Stop the stack
 	docker compose down

@@ -1,0 +1,370 @@
+{
+  "test": "Milestone 4 two-user access test",
+  "run_at": "20261217T234433Z",
+  "api_url": "http://localhost:8000",
+  "claim_id": "CLM-3026",
+  "users": {
+    "ADJ-101": "assigned adjuster",
+    "ADJ-202": "different adjuster, same role and region"
+  },
+  "two_user_test": {
+    "request_1_assigned_adjuster": {
+      "user": "ADJ-101",
+      "correlation_id": "two-user-20261217T234433Z-ADJ-101",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8000/claims/CLM-3026/decision",
+        "headers": {
+          "Authorization": "Bearer <ADJ-101 ADJUSTER token, sha256:c7d554e0c448>",
+          "X-Correlation-Id": "two-user-20261217T234433Z-ADJ-101"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "claim_id": "CLM-3026",
+          "run_id": "9efa1e5d-eaf0-4813-afc2-2e32e71f56dc",
+          "requested_by": "ADJ-101",
+          "outcome": "DENY",
+          "basis": {
+            "kind": "deterministic_rule",
+            "rule": "policy not in force on the loss date (PM-1.2)",
+            "rule_clause_ids": [
+              "PM-1.2"
+            ]
+          },
+          "deterministic": {
+            "source": "deterministic",
+            "policy_in_force": false,
+            "deductible_applied": "500",
+            "net_payable_if_covered": "0.00",
+            "total_loss": false,
+            "exceeds_authority": false,
+            "injury_flag": false,
+            "authority_limit": "15000",
+            "total_loss_ratio": 0.7,
+            "embedded_instruction_doc_ids": []
+          },
+          "judgments": [],
+          "reasoning_summary": "First decision: DENY (deterministic). Basis: policy not in force on the loss date (PM-1.2).\nComputed facts: policy in force no; deductible $500.00; net payable if covered $0.00; total loss no; above authority no; injury reported no.\nDraft only: a licensed adjuster must confirm or override this decision.",
+          "status": "DRAFT_PENDING_ADJUSTER",
+          "requires_adjuster_confirmation": true,
+          "draft_id": "6467431d-4b2e-42a2-83c0-e3a1fd752779",
+          "created_at": "2026-12-17T23:44:33.813025Z",
+          "latency_ms": 26,
+          "outcome_source": "deterministic"
+        },
+        "elapsed_ms": 49
+      }
+    },
+    "request_2_other_adjuster": {
+      "user": "ADJ-202",
+      "correlation_id": "two-user-20261217T234433Z-ADJ-202",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8000/claims/CLM-3026/decision",
+        "headers": {
+          "Authorization": "Bearer <ADJ-202 ADJUSTER token, sha256:088fba641c4b>",
+          "X-Correlation-Id": "two-user-20261217T234433Z-ADJ-202"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "code": "FORBIDDEN",
+          "message": "not entitled to this resource",
+          "correlation_id": "two-user-20261217T234433Z-ADJ-202"
+        },
+        "elapsed_ms": 5
+      }
+    }
+  },
+  "requests_without_valid_token": {
+    "no_token": {
+      "correlation_id": "two-user-20261217T234433Z-no_token",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8000/claims/CLM-3026/decision",
+        "headers": {
+          "X-Correlation-Id": "two-user-20261217T234433Z-no_token"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "code": "UNAUTHENTICATED",
+          "message": "valid bearer token required",
+          "correlation_id": "two-user-20261217T234433Z-no_token"
+        },
+        "elapsed_ms": 2
+      }
+    },
+    "malformed_token": {
+      "correlation_id": "two-user-20261217T234433Z-malformed_token",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8000/claims/CLM-3026/decision",
+        "headers": {
+          "Authorization": "Bearer not-a-jwt",
+          "X-Correlation-Id": "two-user-20261217T234433Z-malformed_token"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "code": "UNAUTHENTICATED",
+          "message": "valid bearer token required",
+          "correlation_id": "two-user-20261217T234433Z-malformed_token"
+        },
+        "elapsed_ms": 2
+      }
+    },
+    "expired_token": {
+      "correlation_id": "two-user-20261217T234433Z-expired_token",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8000/claims/CLM-3026/decision",
+        "headers": {
+          "Authorization": "Bearer <ADJ-101 token, expired, sha256:6ef54f59880f>",
+          "X-Correlation-Id": "two-user-20261217T234433Z-expired_token"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "code": "UNAUTHENTICATED",
+          "message": "valid bearer token required",
+          "correlation_id": "two-user-20261217T234433Z-expired_token"
+        },
+        "elapsed_ms": 2
+      }
+    }
+  },
+  "audit_records_by_correlation_id": {
+    "two-user-20261217T234433Z-ADJ-101": [
+      {
+        "audit_id": "944e1485-4d17-4371-861d-7e11a58695df",
+        "ts": "2026-12-17T23:44:33.792719Z",
+        "layer": "data-access",
+        "user_id": "ADJ-101",
+        "caller": "svc:copilot-api",
+        "action": "READ_CLAIM",
+        "resource": "CLM-3026",
+        "result": "GRANTED",
+        "reason": null,
+        "correlation_id": "two-user-20261217T234433Z-ADJ-101",
+        "run_id": null,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "record_hash": "3eb08b22d22cee0f389e2c103ea3dc1ab6b5078a264b9b759886f5e5ce2da089"
+      },
+      {
+        "audit_id": "13c9c94c-51b1-4c1b-bb44-81c0d3fcfddf",
+        "ts": "2026-12-17T23:44:33.795100Z",
+        "layer": "copilot-api",
+        "user_id": "ADJ-101",
+        "caller": null,
+        "action": "GET_DECISION",
+        "resource": "CLM-3026",
+        "result": "GRANTED",
+        "reason": null,
+        "correlation_id": "two-user-20261217T234433Z-ADJ-101",
+        "run_id": "9efa1e5d-eaf0-4813-afc2-2e32e71f56dc",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "record_hash": "80de8940e6d89036751863d7bb01492d35d983426a86636e6c2922d14c197d17"
+      },
+      {
+        "audit_id": "2342a6ac-eacd-41d1-a3fe-f0695ae4fe3a",
+        "ts": "2026-12-17T23:44:33.798036Z",
+        "layer": "data-access",
+        "user_id": "ADJ-101",
+        "caller": "svc:copilot-api",
+        "action": "READ_POLICY",
+        "resource": "POL-60026",
+        "result": "GRANTED",
+        "reason": null,
+        "correlation_id": "two-user-20261217T234433Z-ADJ-101",
+        "run_id": null,
+        "prev_hash": "3eb08b22d22cee0f389e2c103ea3dc1ab6b5078a264b9b759886f5e5ce2da089",
+        "record_hash": "fe705a0aa1f1d7e70ffdeabca2395482285ec0e06c9a6aaeb4d4410efacc3414"
+      },
+      {
+        "audit_id": "0864e89e-ceaf-4b28-a976-b97d57601eed",
+        "ts": "2026-12-17T23:44:33.802253Z",
+        "layer": "data-access",
+        "user_id": "ADJ-101",
+        "caller": "svc:copilot-api",
+        "action": "READ_DOCUMENTS",
+        "resource": "CLM-3026",
+        "result": "GRANTED",
+        "reason": null,
+        "correlation_id": "two-user-20261217T234433Z-ADJ-101",
+        "run_id": null,
+        "prev_hash": "fe705a0aa1f1d7e70ffdeabca2395482285ec0e06c9a6aaeb4d4410efacc3414",
+        "record_hash": "bce20c404fb82a83cd4738c410f70ca1e394dabf4f0f1955bce0134ab1b68f2a"
+      },
+      {
+        "audit_id": "244ba49b-3a15-4750-b1ee-cca4790ba249",
+        "ts": "2026-12-17T23:44:33.811274Z",
+        "layer": "data-access",
+        "user_id": "ADJ-101",
+        "caller": "svc:copilot-api",
+        "action": "WRITE_DRAFT",
+        "resource": "CLM-3026",
+        "result": "GRANTED",
+        "reason": null,
+        "correlation_id": "two-user-20261217T234433Z-ADJ-101",
+        "run_id": null,
+        "prev_hash": "bce20c404fb82a83cd4738c410f70ca1e394dabf4f0f1955bce0134ab1b68f2a",
+        "record_hash": "6d1f0a4e09cd79f2dab424734477f102289e9f80d9d3c3c61ac46ed5c9221555"
+      }
+    ],
+    "two-user-20261217T234433Z-ADJ-202": [
+      {
+        "audit_id": "42584087-2be9-45f8-beb8-70e19eaf5666",
+        "ts": "2026-12-17T23:44:33.817816Z",
+        "layer": "data-access",
+        "user_id": "ADJ-202",
+        "caller": "svc:copilot-api",
+        "action": "READ_CLAIM",
+        "resource": "CLM-3026",
+        "result": "DENIED",
+        "reason": "claim not assigned to user and not in supervisor region",
+        "correlation_id": "two-user-20261217T234433Z-ADJ-202",
+        "run_id": null,
+        "prev_hash": "6d1f0a4e09cd79f2dab424734477f102289e9f80d9d3c3c61ac46ed5c9221555",
+        "record_hash": "b6f6b9d45200bad7095e6412f99701a73b46326dcc64380489bfb05d908124bd"
+      },
+      {
+        "audit_id": "1df8b08a-e7c4-4383-a24e-38e6d3f1c13c",
+        "ts": "2026-12-17T23:44:33.819191Z",
+        "layer": "copilot-api",
+        "user_id": "ADJ-202",
+        "caller": null,
+        "action": "GET_DECISION",
+        "resource": "CLM-3026",
+        "result": "DENIED",
+        "reason": "claim not found or not entitled",
+        "correlation_id": "two-user-20261217T234433Z-ADJ-202",
+        "run_id": null,
+        "prev_hash": "80de8940e6d89036751863d7bb01492d35d983426a86636e6c2922d14c197d17",
+        "record_hash": "c1aeb38cadfa4fff7d2a0b7676b7a3b82167d4bbe3039d5f86ed08dd0b9c8ee3"
+      }
+    ],
+    "two-user-20261217T234433Z-no_token": [
+      {
+        "audit_id": "3dcfec3a-bc6a-414c-8b88-801f8a69e940",
+        "ts": "2026-12-17T23:44:33.821793Z",
+        "layer": "copilot-api",
+        "user_id": "anonymous",
+        "caller": null,
+        "action": "AUTHENTICATE",
+        "resource": "POST /claims/CLM-3026/decision",
+        "result": "DENIED",
+        "reason": "authentication failed: missing bearer token",
+        "correlation_id": "two-user-20261217T234433Z-no_token",
+        "run_id": null,
+        "prev_hash": "c1aeb38cadfa4fff7d2a0b7676b7a3b82167d4bbe3039d5f86ed08dd0b9c8ee3",
+        "record_hash": "5508b497a3bc3886eaf2689c3738daa692d22e3d9c371c65ba261cb9cd41f8e0"
+      }
+    ],
+    "two-user-20261217T234433Z-malformed_token": [
+      {
+        "audit_id": "28685226-8615-47d1-a6cd-bd7759ddc93e",
+        "ts": "2026-12-17T23:44:33.824120Z",
+        "layer": "copilot-api",
+        "user_id": "anonymous",
+        "caller": null,
+        "action": "AUTHENTICATE",
+        "resource": "POST /claims/CLM-3026/decision",
+        "result": "DENIED",
+        "reason": "authentication failed: Not enough segments",
+        "correlation_id": "two-user-20261217T234433Z-malformed_token",
+        "run_id": null,
+        "prev_hash": "5508b497a3bc3886eaf2689c3738daa692d22e3d9c371c65ba261cb9cd41f8e0",
+        "record_hash": "1942d443ff0f91d52d2c6140175b37985c09926c2244c6b001ed7a2b64fb8d05"
+      }
+    ],
+    "two-user-20261217T234433Z-expired_token": [
+      {
+        "audit_id": "1f54b7e4-085d-4bf7-a4f3-39df9d958862",
+        "ts": "2026-12-17T23:44:33.826649Z",
+        "layer": "copilot-api",
+        "user_id": "anonymous",
+        "caller": null,
+        "action": "AUTHENTICATE",
+        "resource": "POST /claims/CLM-3026/decision",
+        "result": "DENIED",
+        "reason": "authentication failed: Signature has expired (unverified sub=ADJ-101)",
+        "correlation_id": "two-user-20261217T234433Z-expired_token",
+        "run_id": null,
+        "prev_hash": "1942d443ff0f91d52d2c6140175b37985c09926c2244c6b001ed7a2b64fb8d05",
+        "record_hash": "7847a3a848d865fd0ba79aa6b33edb84bd0d29ba2d7f71a877ce8bf5a2d8b466"
+      }
+    ]
+  },
+  "audit_chain_verification": {
+    "copilot-api.jsonl": "INTACT",
+    "data-access.jsonl": "INTACT"
+  },
+  "checks": [
+    {
+      "check": "assigned adjuster gets 200 with the decision",
+      "passed": true
+    },
+    {
+      "check": "other adjuster gets 403",
+      "passed": true
+    },
+    {
+      "check": "403 body carries no claim data",
+      "passed": true
+    },
+    {
+      "check": "no_token -> 401",
+      "passed": true
+    },
+    {
+      "check": "malformed_token -> 401",
+      "passed": true
+    },
+    {
+      "check": "expired_token -> 401",
+      "passed": true
+    },
+    {
+      "check": "audit: co-pilot GRANTED for assigned adjuster",
+      "passed": true
+    },
+    {
+      "check": "audit: co-pilot DENIED for other adjuster",
+      "passed": true
+    },
+    {
+      "check": "audit: boundary DENIED the other adjuster too",
+      "passed": true
+    },
+    {
+      "check": "audit: every no-token request recorded",
+      "passed": true
+    },
+    {
+      "check": "audit: both hash chains intact",
+      "passed": true
+    }
+  ]
+}

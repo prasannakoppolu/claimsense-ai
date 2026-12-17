@@ -93,3 +93,16 @@ The source of truth is the Pydantic models in [`src/claimsense/contracts/`](../.
 | CMS / PAS reads | 2 s | 2 (GET is safe), backoff 0.25 s and 0.5 s |
 | DMS reads | 3 s | 2 |
 | Each agent | 20 s | 0. On timeout → fallback `ESCALATE` |
+
+## 6. Milestone 4 additions (data access boundary, ADR-022)
+
+| Change | Detail |
+|---|---|
+| Authentication | `Authorization: Bearer <service JWT>` **and** `X-User-Token: <user JWT>` on every REST call; this replaces the `X-Acting-User` header |
+| `GET /cms/claims` | Returns `ClaimRecordList` (full records the user is entitled to) |
+| `GET /dms/claims/{claim_id}/documents` | Returns `DocumentBundle` (all documents with content, one call) |
+| `GET /dms/documents/{doc_id}` | Entitlement is checked through the document's claim |
+| `GET /pas/policies/{policy_id}` | Readable through any claim on the policy that the user is entitled to |
+| Adjuster decision replay | The replay comparison excludes `decided_at`, which is server-stamped, so an honest retry is a replay rather than a conflict |
+| MCP | `/mcp` (streamable HTTP, user JWT), read-only tools: `list_my_claims`, `get_claim`, `get_claim_policy`, `get_claim_documents` |
+| Errors | `UPSTREAM_UNAVAILABLE` (503) when the boundary cannot be reached; never treated as "no data" |

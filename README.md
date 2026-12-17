@@ -33,6 +33,17 @@ A co-pilot that gives a licensed adjuster a first decision on a motor claim, wit
 | — | Overview, run guide, evidence and open items | [`docs/milestone-3/README.md`](docs/milestone-3/README.md) |
 | — | ADR-013 to ADR-017 | [`DECISIONS.md`](DECISIONS.md) |
 
+## Milestone 4 — Integration and access control
+| # | Deliverable | Location |
+|---|---|---|
+| 1 | Data access boundary, deployed as its own service (REST + MCP) | [`src/claimsense/data_access/`](src/claimsense/data_access/), `data-access` in [`docker-compose.yml`](docker-compose.yml) |
+| 2 | Authorisation on every route; no valid token → 401 | [`src/claimsense/security/tokens.py`](src/claimsense/security/tokens.py), route-coverage tests |
+| 3 | Access control in code, before any agent | [`src/claimsense/security/rbac.py`](src/claimsense/security/rbac.py) |
+| 4 | Two-user access test, recorded | [`docs/milestone-4/evidence/two-user-test.md`](docs/milestone-4/evidence/two-user-test.md) |
+| 5 | Audit record for every call, hash-chained | [`src/claimsense/data/audit.py`](src/claimsense/data/audit.py), [`scripts/verify_audit.py`](scripts/verify_audit.py) |
+| — | Overview, RBAC matrix, tokens, audit, MCP, open items | [`docs/milestone-4/README.md`](docs/milestone-4/README.md) |
+| — | ADR-022 to ADR-025 | [`DECISIONS.md`](DECISIONS.md) |
+
 ## Run the checks
 Python 3.12+ (or use the `Makefile`: `make check`, `make up`, `make eval`):
 ```

@@ -7,8 +7,9 @@ Checks, against the real container over HTTP:
   3. wrong adjuster                   -> 403 with no claim data in the body
   4. lapsed policy, assigned adjuster -> DENY decided by a deterministic rule (no model call)
   5. normal claim, no OpenAI key      -> ESCALATE as a labelled deterministic fallback, facts still computed
+  6. data access boundary answers, and refuses REST and MCP calls without tokens (401)
 
-Usage: python scripts/smoke_test.py [--base-url http://localhost:8000]
+Usage: python scripts/smoke_test.py [--base-url http://localhost:8000] [--data-access-url http://localhost:8001]
 Needs CLAIMSENSE_JWT_SECRET to match the server's.
 """
 
@@ -23,14 +24,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from claimsense.api.auth import mint_token  # noqa: E402
 from claimsense.config import Settings  # noqa: E402
+from claimsense.security.tokens import mint_user_token  # noqa: E402
 
 DATA = ROOT / "data" / "synthetic"
 
 
-def call(base: str, method: str, path: str, token: str | None = None) -> tuple[int, dict]:
-    req = urllib.request.Request(base + path, method=method)
+def call(
+    base: str, method: str, path: str, token: str | None = None, body: bytes | None = None, headers: dict | None = None
+) -> tuple[int, dict]:
+    req = urllib.request.Request(base + path, method=method, data=body, headers=headers or {})
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     try:
@@ -69,13 +72,15 @@ def pick_claims() -> tuple[str, str, str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default="http://localhost:8000")
-    base = ap.parse_args().base_url.rstrip("/")
+    ap.add_argument("--data-access-url", default="http://localhost:8001")
+    cli = ap.parse_args()
+    base, boundary = cli.base_url.rstrip("/"), cli.data_access_url.rstrip("/")
     settings = Settings.from_env()
     users = {u["user_id"]: u for u in json.loads((DATA / "users.json").read_text())}
 
     def token(user_id: str) -> str:
         u = users[user_id]
-        return mint_token(u["user_id"], u["role"], u["regions"], settings)
+        return mint_user_token(u["user_id"], u["role"], u["regions"], settings)
 
     owner, lapsed_claim, clean_claim = pick_claims()
     other = "ADJ-202" if owner == "ADJ-101" else "ADJ-101"
@@ -120,6 +125,19 @@ def main() -> int:
         and body.get("requires_adjuster_confirmation") is True,
         f"{status} {body.get('outcome')} {basis.get('kind')}: {str(basis.get('fallback_reason'))[:70]}",
     )
+
+    check("data access boundary healthy", wait_healthy(boundary), f"{boundary}/healthz")
+    status, body = call(boundary, "GET", f"/cms/claims/{clean_claim}")
+    check("boundary REST without tokens -> 401", status == 401, f"{status} {body.get('code')}")
+    mcp_req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode()
+    status, _ = call(
+        boundary,
+        "POST",
+        "/mcp",
+        body=mcp_req,
+        headers={"content-type": "application/json", "accept": "application/json, text/event-stream"},
+    )
+    check("boundary MCP without token -> 401", status == 401, f"{status}")
 
     width = max(len(name) for name, _, _ in results)
     for name, ok, detail in results:

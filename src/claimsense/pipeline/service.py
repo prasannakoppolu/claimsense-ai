@@ -1,8 +1,9 @@
 """DecisionService: the end-to-end first-decision pipeline for one claim.
 
-1. Entitlement (code)      - before any data is loaded for the caller or any agent exists
+1. Authorisation (code)    - RBAC role check, then record-level entitlement, before any agent exists
 2. Audit                   - every call, granted or denied
-3. Load claim file (code)  - this claim's policy and documents only
+3. Load claim file (code)  - this claim's policy and documents only, through the data access
+                             boundary acting on behalf of the user (which re-checks and audits)
 4. Deterministic facts     - dates, money, thresholds, injection detector
 5. Judgments (model)       - three agents in parallel, skipped when the policy is not in force
 6. Verification (code)     - citations checked against retrieval log and document text
@@ -14,12 +15,18 @@ from __future__ import annotations
 
 import time
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from claimsense.agents.context import render_claim_file
 from claimsense.agents.runner import JudgmentProvider, Judgments
 from claimsense.config import Settings
-from claimsense.contracts.cms import Claim, DecisionCitation, DraftDecisionWrite
+from claimsense.contracts.cms import (
+    AdjusterDecisionRecord,
+    AdjusterDecisionWrite,
+    Claim,
+    DecisionCitation,
+    DraftDecisionWrite,
+)
 from claimsense.contracts.decision import (
     AttributedJudgment,
     DecisionResponse,
@@ -32,9 +39,8 @@ from claimsense.contracts.decision import (
     SpecialistReferralJudgment,
 )
 from claimsense.data.audit import AuditLog
-from claimsense.data.drafts import DraftStore
-from claimsense.data.repository import ClaimsRepository
-from claimsense.domain.entitlement import AccessDenied, Principal, is_entitled, require_entitlement
+from claimsense.data.repository import RepositoryProvider
+from claimsense.domain.entitlement import AccessDenied, Principal
 from claimsense.domain.facts import compute_facts
 from claimsense.pipeline.compose import ComposerInput, Composition, compose
 from claimsense.pipeline.verify import (
@@ -44,53 +50,49 @@ from claimsense.pipeline.verify import (
     verify_policy_coverage,
     verify_specialist_referral,
 )
+from claimsense.security.rbac import Action, authorize, can, visible_claims
 
 
 class DecisionService:
     def __init__(
         self,
-        repository: ClaimsRepository,
+        repositories: RepositoryProvider,
         provider: JudgmentProvider,
         audit: AuditLog,
-        drafts: DraftStore,
         settings: Settings,
     ) -> None:
-        self._repo = repository
+        self._repositories = repositories
         self._provider = provider
         self._audit = audit
-        self._drafts = drafts
         self._settings = settings
 
     @property
     def audit(self) -> AuditLog:
         return self._audit
 
-    # ------------------------------------------------------------------ queries
+    @property
+    def repositories(self) -> RepositoryProvider:
+        return self._repositories
 
-    def list_claims(self, principal: Principal, correlation_id: str) -> list[Claim]:
-        claims = [c for c in self._repo.list_claims() if is_entitled(principal, c)]
-        self._audit.record(
-            user_id=principal.user_id,
-            action="LIST_CLAIMS",
-            resource="claims",
-            result="GRANTED",
-            correlation_id=correlation_id,
-        )
-        return claims
+    # ------------------------------------------------------------ authorisation
 
-    # ----------------------------------------------------------------- decision
-
-    async def decide(self, principal: Principal, claim_id: str, correlation_id: str) -> DecisionResponse:
-        started = time.perf_counter()
-        run_id = uuid4()
-
+    def authorize(
+        self,
+        principal: Principal,
+        action: Action,
+        resource: str,
+        correlation_id: str,
+        claim: Claim | None = None,
+        run_id: UUID | None = None,
+    ) -> None:
+        """RBAC + entitlement in code; the audit record is written whatever the result."""
         try:
-            claim = require_entitlement(principal, self._repo.get_claim(claim_id))
+            authorize(principal, action, claim)
         except AccessDenied as denied:
             self._audit.record(
                 user_id=principal.user_id,
-                action="GET_DECISION",
-                resource=claim_id,
+                action=action.value,
+                resource=resource,
                 result="DENIED",
                 reason=denied.reason,
                 correlation_id=correlation_id,
@@ -98,17 +100,49 @@ class DecisionService:
             raise
         self._audit.record(
             user_id=principal.user_id,
-            action="GET_DECISION",
-            resource=claim_id,
+            action=action.value,
+            resource=resource,
             result="GRANTED",
             correlation_id=correlation_id,
             run_id=run_id,
         )
 
-        policy = self._repo.get_policy(claim.policy_id)
+    # ------------------------------------------------------------------ queries
+
+    async def list_claims(self, principal: Principal, correlation_id: str) -> list[Claim]:
+        self.authorize(principal, Action.LIST_CLAIMS, "claims", correlation_id)
+        repo = self._repositories.for_principal(principal, correlation_id)
+        return visible_claims(principal, await repo.list_claims())
+
+    # ------------------------------------------------------------- confirmation
+
+    async def confirm(
+        self, principal: Principal, write: AdjusterDecisionWrite, correlation_id: str
+    ) -> AdjusterDecisionRecord:
+        """A licensed adjuster confirms or overrides the draft. The only path to a final outcome."""
+        repo = self._repositories.for_principal(principal, correlation_id)
+        claim = await repo.get_claim(write.claim_id)
+        self.authorize(principal, Action.CONFIRM_DECISION, write.claim_id, correlation_id, claim)
+        return await repo.record_adjuster_decision(str(write.confirmation_id), write)
+
+    # ----------------------------------------------------------------- decision
+
+    async def decide(self, principal: Principal, claim_id: str, correlation_id: str) -> DecisionResponse:
+        started = time.perf_counter()
+        run_id = uuid4()
+
+        # Role check first: a role without GET_DECISION is refused before any claim data is fetched.
+        if not can(principal, Action.GET_DECISION):
+            self.authorize(principal, Action.GET_DECISION, claim_id, correlation_id)  # records DENIED, raises
+        repo = self._repositories.for_principal(principal, correlation_id)
+        claim = await repo.get_claim(claim_id)
+        self.authorize(principal, Action.GET_DECISION, claim_id, correlation_id, claim, run_id)
+        assert claim is not None  # authorize() refuses a missing claim
+
+        policy = await repo.get_policy(claim.policy_id)
         if policy is None:
             raise LookupError(f"policy {claim.policy_id} for {claim_id} not found")
-        documents = self._repo.documents_for_claim(claim_id)
+        documents = await repo.documents_for_claim(claim_id)
         facts = compute_facts(claim, policy, documents, self._settings)
 
         verified: dict[str, VerifiedJudgment] = {}
@@ -131,7 +165,7 @@ class DecisionService:
 
         attributed = [self._attribute(v, retrieved_clause_ids) for v in verified.values()]
         summary = build_summary(composition, facts, verified)
-        draft = self._drafts.put(
+        draft = await repo.put_draft(
             str(run_id),
             DraftDecisionWrite(
                 claim_id=claim_id,

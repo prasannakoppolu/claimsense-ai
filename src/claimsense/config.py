@@ -40,6 +40,14 @@ class Settings:
     jwt_audience: str = "claimsense-api"
     jwt_issuer: str = "claimsense-local"
 
+    # Data access boundary (ADR-022). None = serve the synthetic systems in-process (tests, local dev).
+    data_access_url: str | None = None
+    data_access_timeout_s: float = 5.0
+    data_access_audience: str = "claimsense-data-access"
+    service_name: str = "copilot-api"
+    service_jwt_secret: str = field(default="dev-only-insecure-service-secret-change-me", repr=False)
+    mcp_public_url: str = "http://localhost:8001/mcp"
+
     @classmethod
     def from_env(cls) -> Settings:
         audit = _env("CLAIMSENSE_AUDIT_LOG", "")
@@ -58,4 +66,10 @@ class Settings:
             jwt_secret=_env("CLAIMSENSE_JWT_SECRET", "dev-only-insecure-secret-change-me-000"),
             jwt_audience=_env("CLAIMSENSE_JWT_AUDIENCE", "claimsense-api"),
             jwt_issuer=_env("CLAIMSENSE_JWT_ISSUER", "claimsense-local"),
+            data_access_url=_env("CLAIMSENSE_DATA_ACCESS_URL", "") or None,
+            data_access_timeout_s=float(_env("CLAIMSENSE_DATA_ACCESS_TIMEOUT_S", "5")),
+            data_access_audience=_env("CLAIMSENSE_DATA_ACCESS_AUDIENCE", "claimsense-data-access"),
+            service_name=_env("CLAIMSENSE_SERVICE_NAME", "copilot-api"),
+            service_jwt_secret=_env("CLAIMSENSE_SERVICE_JWT_SECRET", "dev-only-insecure-service-secret-change-me"),
+            mcp_public_url=_env("CLAIMSENSE_MCP_PUBLIC_URL", "http://localhost:8001/mcp"),
         )

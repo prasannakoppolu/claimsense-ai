@@ -162,15 +162,38 @@ class DecisionResponse(Contract):
         return self
 
 
+AuditAction = Literal[
+    # co-pilot API
+    "LIST_CLAIMS",
+    "GET_DECISION",
+    "CONFIRM_DECISION",
+    "READ_AUDIT",
+    # data access boundary
+    "READ_CLAIM",
+    "READ_POLICY",
+    "READ_DOCUMENTS",
+    "WRITE_DRAFT",
+    "AUTHENTICATE",  # a request refused before its action could be established
+]
+
+
 class AuditRecord(Contract):
-    """Written for every call, granted or denied (Milestone 4, item 5)."""
+    """Written for every call, granted or denied, on every layer (Milestone 4, item 5).
+
+    Records are hash-chained per log: `record_hash` covers this record and `prev_hash`,
+    so deleting or editing any record breaks the chain (scripts/verify_audit.py).
+    """
 
     audit_id: UUID
     ts: datetime
-    user_id: str  # raw subject from the token, even when it is not a known user
-    action: Literal["GET_DECISION", "LIST_CLAIMS", "CONFIRM_DECISION", "OVERRIDE_DECISION"]
+    layer: Literal["copilot-api", "data-access", "mcp"]
+    user_id: str  # verified subject; "anonymous" when no valid user token was presented
+    caller: str | None = None  # calling service, when the request came service-to-service
+    action: AuditAction
     resource: str
     result: Literal["GRANTED", "DENIED", "ERROR"]
     reason: str | None
-    correlation_id: str
+    correlation_id: str  # same value on every layer a request passes through
     run_id: UUID | None
+    prev_hash: str
+    record_hash: str
