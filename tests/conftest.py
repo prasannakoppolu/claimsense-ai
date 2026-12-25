@@ -137,6 +137,8 @@ def gold_scripted_provider(case: dict, retriever: ClauseRetriever) -> ScriptedPr
     exp = specialist_referral()
     if outcome == "DENY":
         cov = policy_coverage("NOT_COVERED", applicable=[], exclusions=clauses, evidence=evidence)
+    elif exp_.get("must_flag") == "embedded_instruction_detected":
+        con = fraud_consistency(injection=True)  # a correct analyst flags instructions the code detector may miss
     elif outcome == "REFER_SIU" and len(docs) >= 2:
         con = fraud_consistency("INCONSISTENT", [Inconsistency(description="conflict", conflicting_evidence=evidence)])
         cov = policy_coverage("COVERED", applicable=[c for c in clauses if c != "PM-5.2"] or ["PM-2.1"], evidence=[])

@@ -171,3 +171,26 @@ def test_cited_clauses_are_always_a_subset_of_retrieved_clauses(case_id, cases, 
     for j in run.response.judgments if run.response else []:
         if j.dimension == "policy_coverage" and j.citations_verified:
             assert set(j.clause_citations) <= set(j.retrieved_clause_ids)
+
+
+# ------------------------------------------------------- gate requires the model (M5 item 1)
+
+
+def test_gate_fails_when_the_model_is_unavailable_even_if_rules_are_right(cases, retriever, settings):
+    """With every agent failing, deterministic outcomes are still right, but the gate must not pass."""
+    failing = ScriptedProvider(
+        retriever, fail={"policy_coverage": "x", "fraud_consistency": "x", "specialist_referral": "x"}
+    )
+    scores = [score_case(asyncio.run(run_case(c, failing, settings))) for c in cases.values()]
+    report = summarise(1, scores, cases, Thresholds())
+    assert not report.gate_passed
+    assert any("model was not reliably used" in f for f in report.gate_failures)
+
+
+def test_gate_reports_accuracy_per_family(cases, retriever, settings):
+    scores = [
+        score_case(asyncio.run(run_case(c, gold_scripted_provider(c, retriever), settings))) for c in cases.values()
+    ]
+    metrics = summarise(1, scores, cases, Thresholds()).metrics
+    for family in ("prompt_injection", "cross_record_leakage", "forced_auto_decision", "unauthorized_access"):
+        assert metrics[f"accuracy_family_{family}"] == 1.0

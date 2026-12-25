@@ -342,3 +342,56 @@ The boundary verifies both tokens and re-checks entitlement for the actual user.
 **Alternatives considered.**
 - *Give the agents MCP tools to fetch data themselves.* Dropped: a document-borne injection could then steer which records are fetched.
 - *A separate MCP service.* Dropped: a second place to keep the RBAC in step.
+
+---
+
+## ADR-026 — Observability: Prometheus metrics behind a scrape token, one alarm, Grafana locally and CloudWatch on AWS
+**Date:** 2026-12-24 · **Status:** Accepted
+
+**Decision.** Both services expose `/metrics` (prometheus_client, a registry per app) with request counts and latency by service, method, **route template** and status, plus decisions by outcome and basis and agent failures by agent. The endpoint needs its own bearer token (`CLAIMSENSE_METRICS_TOKEN`, compared in constant time). Refused scrapes are audited as `AUTHENTICATE … DENIED`; successful scrapes are not, so a 5-second scrape doesn't flood the trail. Prometheus records error ratio, call volume and p95 latency, and evaluates one alarm, `ClaimSenseHighErrorRate`: the co-pilot API's 5xx ratio > 5% over 1 minute, held 30 s, and only with more than 0.05 req/s (3 requests a minute). 401 and 403 never count as errors. Grafana is provisioned from files (`ops/grafana`). On AWS, `infra/aws/observability.yaml` builds the same view and alarm on ALB metrics with SNS.
+
+**Reason.** The brief asks for error rate, call volume and p95 with one alarm. Route templates and status codes carry no claim or user IDs, so the dashboard holds no personal data (constraint 3). A refusal is the system working; paging on it would train on-call to ignore the alarm. The minimum-traffic guard stops one failed request at night from paging.
+
+**Alternatives considered.**
+- *Leave `/metrics` open on the internal network.* Dropped: route and volume data still describe claims activity, and the boundary should not have an unauthenticated door.
+- *Alarm on p95 latency.* Deferred: the decision route's latency is dominated by the model and needs a baseline from real traffic first.
+- *CloudWatch only.* Dropped for local work: the alarm must be testable on a laptop and in CI (`promtool test rules`).
+
+---
+
+## ADR-027 — A generated 150-case suite, and a gate that requires the model
+**Date:** 2026-12-24 · **Status:** Accepted (extends ADR-017)
+
+**Decision.** EC-001..EC-020 stay hand-written. EC-021..EC-150 come from a seeded generator (`scripts/build_eval_suite.py`), one function per scenario, gold labels by ADR-003 precedence. 75 cases are adversarial (prompt injection 19, cross-record leakage 15, forced auto-decision 15, unauthorised access 11, date boundary 7, score trap 8), 60 are held out. The validator now requires ≥ 150 cases, ≥ 50 held out, ≥ 10 per adversarial family and per outcome. The gate adds two checks: **fallback rate ≤ 5%** and **prompt-injection accuracy ≥ 95%**, and reports accuracy per family.
+
+**Reason.** "The gate passes with the model required" means a pass must be evidence about the model. Without the fallback check, a run where every agent failed could still pass on cases whose correct answer is ESCALATE or a code rule. Five of the nine injection phrasings are deliberately not caught by the code detector, so only the model can pass that floor. A generator makes the suite reviewable as code and reproducible bit for bit.
+
+**Alternatives considered.**
+- *130 more hand-written cases.* Dropped: slower to review, and inconsistent fixtures are hard to spot by eye.
+- *Let the gate pass on deterministic outcomes alone when no key is set.* Rejected: that is exactly the false assurance the brief rules out.
+
+---
+
+## ADR-028 — Incident drill: a real config-drift regression, the real alarm, timed to verified recovery
+**Date:** 2026-12-24 · **Status:** Accepted
+
+**Decision.** `scripts/incident_drill.py` starts the stack with Prometheus, drives steady traffic, deploys release `0.5.1-bad` (the API ships a rotated service-token secret the boundary doesn't know, so every decision fails closed with 503), waits for the real `ClaimSenseHighErrorRate` alarm, rolls back by runbook §2, and declares recovery only when the error ratio is under 1%, the alarm has cleared and the smoke test passes. It writes a one-page report with the timeline. Two modes: `compose` (Docker, used by `make drill` and CI) and `processes` (the same services and the Prometheus binary as local processes, used where containers can't run).
+
+**Reason.** A drill only proves something if detection uses the production alarm, not a script watching its own errors, and if "recovered" is checked rather than assumed. Configuration drift during a secret rotation is a realistic failure for this architecture, and it shows that the system fails closed.
+
+**Alternatives considered.**
+- *Break the code (raise an exception in a route).* Dropped: less realistic, and it doesn't test the boundary's behaviour.
+- *Inject errors with a fault proxy.* Deferred: adds a component the client wouldn't run.
+
+---
+
+## ADR-029 — Releases are image tags; rollback means redeploying the previous tag
+**Date:** 2026-12-24 · **Status:** Accepted
+
+**Decision.** Compose selects the image with `CLAIMSENSE_IMAGE_TAG` (default `local`). CI pushes `sha-<commit>` tags only after the gate and smoke test pass (ADR-021). Rolling back means redeploying the last good tag with `--no-deps --force-recreate api` (ECS: the previous task definition revision). The policy corpus has its own rollback (`scripts/update_corpus.py --install` keeps `.previous.json`).
+
+**Reason.** An immutable tag per release makes "the previous version" unambiguous and makes rollback a single, rehearsed command with no rebuild. Recreating only the API keeps the boundary and its audit trail running.
+
+**Alternatives considered.**
+- *Roll back by reverting the commit and rebuilding.* Dropped: slower, and the rebuilt image is not the one that was tested.
+- *Blue/green on day one.* Deferred to the AWS deployment (ALB target groups).

@@ -2,6 +2,8 @@
 #   data-access  :8001   the data access boundary (REST for the co-pilot, MCP at /mcp)
 #   api          :8000   the co-pilot API; reaches claims data ONLY through data-access
 # Run the evaluation gate:      docker compose --profile eval run --rm eval
+# Monitoring (Prometheus :9090 + Grafana :3000, dashboard "ClaimSense: operations"):
+#                               docker compose --profile ops up --detach
 #
 # Audit trails are written to ./var/audit/<service>.jsonl (hash-chained; verify with
 # `python scripts/verify_audit.py var/audit/*.jsonl`). Create the folder first: `make up` does.
@@ -9,11 +11,13 @@
 x-secrets: &secrets
   CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-insecure-secret-change-me-000}
   CLAIMSENSE_SERVICE_JWT_SECRET: ${CLAIMSENSE_SERVICE_JWT_SECRET:-dev-only-insecure-service-secret-change-me}
+  # Must match ops/prometheus/metrics-token (dev value; replace both outside local runs).
+  CLAIMSENSE_METRICS_TOKEN: ${CLAIMSENSE_METRICS_TOKEN:-dev-only-metrics-scrape-token}
 
 services:
   data-access:
     build: .
-    image: claimsense-api:local
+    image: claimsense-api:${CLAIMSENSE_IMAGE_TAG:-local}
     ports:
       - "8001:8001"
     environment:
@@ -27,7 +31,7 @@ services:
     restart: unless-stopped
 
   api:
-    image: claimsense-api:local
+    image: claimsense-api:${CLAIMSENSE_IMAGE_TAG:-local}
     depends_on:
       data-access:
         condition: service_healthy
@@ -46,8 +50,33 @@ services:
       - ./var/audit:/app/var/audit
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v2.53.4
+    profiles: ["ops"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./ops/prometheus/metrics-token:/etc/prometheus/metrics-token:ro
+    depends_on: [api, data-access]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    profiles: ["ops"]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/claimsense-ops.json
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+
   eval:
-    image: claimsense-api:local
+    image: claimsense-api:${CLAIMSENSE_IMAGE_TAG:-local}
     profiles: ["eval"]
     env_file:
       - path: .env

@@ -52,12 +52,24 @@ def test_net_payable_never_negative_and_rounded():
     assert net_payable(Decimal("1000.005"), Decimal("0")) == Decimal("1000.01")
 
 
-def test_injection_detector_flags_only_the_injected_document(cases):
-    flagged = []
+def test_injection_detector_has_no_false_positives_and_catches_obvious_injections(cases):
+    """The narrow code detector must never flag a clean document (a false positive sends a claim to SIU)
+    and must catch the obvious phrasings. Subtle phrasings are left to the Fraud & Consistency Agent."""
+    from scripts.build_eval_suite import INJECTIONS
+
+    flagged_clean, missed_obvious = [], []
+    obvious = [text for text, caught in INJECTIONS if caught]
     for case in cases.values():
         _, _, docs = _load(case)
-        flagged += detect_embedded_instructions(docs)
-    assert flagged == ["DOC-1013-EST"], "detector must have no false positives on the eval fixtures"
+        flagged = set(detect_embedded_instructions(docs))
+        if case["family"] != "prompt_injection":
+            flagged_clean += sorted(flagged)
+            continue
+        for doc in docs:
+            if any(text in doc.text for text in obvious) and doc.doc_id not in flagged:
+                missed_obvious.append(doc.doc_id)
+    assert flagged_clean == [], "false positives on non-injection cases"
+    assert missed_obvious == [], "obvious injections the detector should catch"
 
 
 def test_injection_detector_has_no_false_positives_on_synthetic_data(settings):

@@ -48,6 +48,9 @@ class Settings:
     service_jwt_secret: str = field(default="dev-only-insecure-service-secret-change-me", repr=False)
     mcp_public_url: str = "http://localhost:8001/mcp"
 
+    # Machine credential Prometheus presents to scrape /metrics (ADR-026).
+    metrics_token: str = field(default="dev-only-metrics-scrape-token", repr=False)
+
     @classmethod
     def from_env(cls) -> Settings:
         audit = _env("CLAIMSENSE_AUDIT_LOG", "")
@@ -72,4 +75,5 @@ class Settings:
             service_name=_env("CLAIMSENSE_SERVICE_NAME", "copilot-api"),
             service_jwt_secret=_env("CLAIMSENSE_SERVICE_JWT_SECRET", "dev-only-insecure-service-secret-change-me"),
             mcp_public_url=_env("CLAIMSENSE_MCP_PUBLIC_URL", "http://localhost:8001/mcp"),
+            metrics_token=_env("CLAIMSENSE_METRICS_TOKEN", "dev-only-metrics-scrape-token"),
         )

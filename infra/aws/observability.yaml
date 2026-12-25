@@ -1,0 +1,107 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  ClaimSense operational dashboard and alarm on AWS (Milestone 5, ADR-026). Uses the Application
+  Load Balancer's own metrics, so it works for the ECS deployment without extra instrumentation:
+  error rate (target 5xx / requests), call volume (requests) and p95 latency (target response time).
+  The same signals as the local Prometheus/Grafana dashboard (ops/).
+
+Parameters:
+  LoadBalancerFullName:
+    Type: String
+    Description: "ALB full name, e.g. app/claimsense-alb/0123456789abcdef"
+  TargetGroupFullName:
+    Type: String
+    Description: "Co-pilot API target group full name, e.g. targetgroup/claimsense-api/0123456789abcdef"
+  AlarmEmail:
+    Type: String
+    Description: Address subscribed to the alarm topic (the on-call adjuster lead or platform owner)
+
+Resources:
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: claimsense-alarms
+
+  AlarmSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail
+
+  HighErrorRateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ClaimSenseHighErrorRate
+      AlarmDescription: >
+        More than 5% of co-pilot API calls returned 5xx for 2 consecutive minutes.
+        Runbook: docs/runbook.md#2-roll-back-a-deployment
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+      Metrics:
+        - Id: errors
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApplicationELB
+              MetricName: HTTPCode_Target_5XX_Count
+              Dimensions:
+                - {Name: LoadBalancer, Value: !Ref LoadBalancerFullName}
+                - {Name: TargetGroup, Value: !Ref TargetGroupFullName}
+            Period: 60
+            Stat: Sum
+        - Id: requests
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApplicationELB
+              MetricName: RequestCount
+              Dimensions:
+                - {Name: LoadBalancer, Value: !Ref LoadBalancerFullName}
+                - {Name: TargetGroup, Value: !Ref TargetGroupFullName}
+            Period: 60
+            Stat: Sum
+        - Id: error_rate
+          Label: Error rate (%)
+          ReturnData: true
+          Expression: "IF(requests > 3, 100 * errors / requests, 0)"
+
+  OperationsDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: claimsense-operations
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {"type": "alarm", "x": 0, "y": 0, "width": 24, "height": 3,
+             "properties": {"title": "Alarm", "alarms": ["${HighErrorRateAlarm.Arn}"]}},
+            {"type": "metric", "x": 0, "y": 3, "width": 8, "height": 6,
+             "properties": {"title": "Error rate (%)", "view": "timeSeries", "region": "${AWS::Region}", "period": 60,
+               "metrics": [
+                 ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "${LoadBalancerFullName}", "TargetGroup", "${TargetGroupFullName}", {"id": "e", "stat": "Sum", "visible": false}],
+                 ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${LoadBalancerFullName}", "TargetGroup", "${TargetGroupFullName}", {"id": "r", "stat": "Sum", "visible": false}],
+                 [{"expression": "IF(r > 0, 100 * e / r, 0)", "label": "5xx %", "id": "rate"}]
+               ],
+               "annotations": {"horizontal": [{"label": "alarm 5%", "value": 5}]}}},
+            {"type": "metric", "x": 8, "y": 3, "width": 8, "height": 6,
+             "properties": {"title": "Call volume (requests/min)", "view": "timeSeries", "region": "${AWS::Region}", "period": 60, "stat": "Sum",
+               "metrics": [["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${LoadBalancerFullName}", "TargetGroup", "${TargetGroupFullName}"]]}},
+            {"type": "metric", "x": 16, "y": 3, "width": 8, "height": 6,
+             "properties": {"title": "p95 latency (s)", "view": "timeSeries", "region": "${AWS::Region}", "period": 60, "stat": "p95",
+               "metrics": [["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "${LoadBalancerFullName}", "TargetGroup", "${TargetGroupFullName}"]],
+               "annotations": {"horizontal": [{"label": "SC-2 p95 target", "value": 60}]}}}
+          ]
+        }
+
+Outputs:
+  DashboardName:
+    Value: !Ref OperationsDashboard
+  AlarmName:
+    Value: !Ref HighErrorRateAlarm
+  AlarmTopicArn:
+    Value: !Ref AlarmTopic

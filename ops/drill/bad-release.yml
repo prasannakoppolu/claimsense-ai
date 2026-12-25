@@ -1,0 +1,8 @@
+# INC-DRILL-001: the deliberate regression used by scripts/incident_drill.py (--mode compose).
+# Release 0.5.1-bad ships the co-pilot API with a rotated service-token secret that the data
+# access boundary does not share. Never use outside the drill.
+services:
+  api:
+    environment:
+      CLAIMSENSE_SERVICE_JWT_SECRET: rotated-secret-that-the-boundary-does-not-know
+      CLAIMSENSE_RELEASE: 0.5.1-bad

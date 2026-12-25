@@ -44,6 +44,18 @@ A co-pilot that gives a licensed adjuster a first decision on a motor claim, wit
 | — | Overview, RBAC matrix, tokens, audit, MCP, open items | [`docs/milestone-4/README.md`](docs/milestone-4/README.md) |
 | — | ADR-022 to ADR-025 | [`DECISIONS.md`](DECISIONS.md) |
 
+## Milestone 5 — Evals, observability, platform reliability and handover
+| # | Deliverable | Location |
+|---|---|---|
+| 1 | 150-case evaluation suite (prompt injection, cross-record leakage, forced auto-decision and more); gate requires the model | [`evals/README.md`](evals/README.md), [`scripts/build_eval_suite.py`](scripts/build_eval_suite.py), [`src/claimsense/evals/scoring.py`](src/claimsense/evals/scoring.py) |
+| 2 | Dashboard (error rate, call volume, p95 latency) and the alarm `ClaimSenseHighErrorRate` | [`ops/grafana/`](ops/grafana/), [`ops/prometheus/alerts.yml`](ops/prometheus/alerts.yml), [`infra/aws/observability.yaml`](infra/aws/observability.yaml) — `make ops-up` |
+| 3 | Incident drill and one-page report (detected 38 s, verified recovery 93 s) | [`docs/milestone-5/incident-drill/incident-report.md`](docs/milestone-5/incident-drill/incident-report.md) — `make drill` |
+| 4 | Runbook: add a user, roll back, escalate a flagged claim, update the policy corpus | [`docs/runbook.md`](docs/runbook.md) |
+| 5 | Client presentation with a live demonstration | [Deck](https://claude.ai/artifact/S9rnoveiR5jt1EqH6TKaqs), [`docs/milestone-5/client-presentation.md`](docs/milestone-5/client-presentation.md) — `make demo` |
+| 6 | Handover pack | [`docs/handover/README.md`](docs/handover/README.md) |
+| — | Overview, evidence and what is not yet evidenced | [`docs/milestone-5/README.md`](docs/milestone-5/README.md) |
+| — | ADR-026 to ADR-029 | [`DECISIONS.md`](DECISIONS.md) |
+
 ## Run the checks
 Python 3.12+ (or use the `Makefile`: `make check`, `make up`, `make eval`):
 ```

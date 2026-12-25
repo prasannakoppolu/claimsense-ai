@@ -4,11 +4,15 @@ name: ci
 #
 #   test ──┬── eval-gate ──────────┐
 #          │                       ├── image-push   (main / tags only)
-#          └── image-build-smoke ──┘
+#          ├── image-build-smoke ──┘
+#          └── ops-drill            (dashboard, alarm and incident drill, every run)
 #
 # - image-build-smoke builds the image and starts the stack (data-access + api) with ONE
 #   command (docker compose up --wait) on every run, smoke-tests it, records the two-user
 #   access test and verifies both audit trails, so the trust boundary is evidenced every run.
+# - ops-drill checks the alarm rules with promtool, starts Prometheus and Grafana, checks the
+#   dashboard was provisioned, then runs the incident drill (bad release -> alarm -> rollback ->
+#   verified recovery) and uploads the one-page incident report.
 # - image-push needs BOTH the eval gate and the smoke test. A failing (or missing)
 #   evaluation blocks the push; nothing reaches a registry without passing the gate.
 on:
@@ -120,6 +124,68 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down --volumes
+
+  ops-drill:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CLAIMSENSE_JWT_SECRET: ci-drill-secret-not-used-anywhere-else-00001
+      CLAIMSENSE_SERVICE_JWT_SECRET: ci-drill-service-secret-not-used-elsewhere-1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the alarm rules and their unit tests (promtool)
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/ops/prometheus:/p:ro" -w /p prom/prometheus:v2.53.4 check rules alerts.yml
+          docker run --rm --entrypoint promtool -v "$PWD/ops/prometheus:/p:ro" -w /p prom/prometheus:v2.53.4 test rules alerts.test.yml
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: claimsense-api:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e . matplotlib
+      - name: Start the stack with Prometheus and Grafana
+        run: |
+          mkdir -p var/audit && chmod a+rwx var/audit
+          docker compose --profile ops up --detach --no-build --wait --wait-timeout 120
+      - name: Dashboard provisioned and alarm rule loaded
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/api/dashboards/uid/claimsense-ops -o reports-dashboard.json && break
+            sleep 2
+          done
+          python -c "import json; d=json.load(open('reports-dashboard.json'))['dashboard']; print(d['title'], '-', len(d['panels']), 'panels'); assert d['uid']=='claimsense-ops'"
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:9090/api/v1/rules | grep -q ClaimSenseHighErrorRate && break
+            sleep 2
+          done
+          curl -fsS http://localhost:9090/api/v1/rules | grep -q ClaimSenseHighErrorRate
+          curl -fsS http://localhost:9090/api/v1/targets | python -c "import json,sys; t=json.load(sys.stdin)['data']['activeTargets']; print([(x['labels']['job'], x['health']) for x in t])"
+      - name: Incident drill (deliberate regression, alarm, rollback, verified recovery)
+        run: python scripts/incident_drill.py --mode compose --out reports/incident-drill
+      - name: Upload incident report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: incident-drill-report
+          path: |
+            reports/incident-drill/
+            reports-dashboard.json
+          if-no-files-found: warn
+      - name: Container logs
+        if: always()
+        run: docker compose --profile ops logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose --profile ops down --volumes
 
   image-push:
     needs: [eval-gate, image-build-smoke]

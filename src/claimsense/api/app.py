@@ -33,6 +33,7 @@ from claimsense.data.drafts import IdempotencyConflict, InvalidIdempotencyKey, S
 from claimsense.data.http_repository import DataAccessUnavailable, HttpRepositoryProvider
 from claimsense.data.repository import RepositoryProvider, load_local_repository
 from claimsense.domain.entitlement import AccessDenied, Principal
+from claimsense.observability.metrics import Metrics, MetricsMiddleware, metrics_endpoint
 from claimsense.pipeline import DecisionService
 from claimsense.retrieval import load_clause_corpus
 from claimsense.security.rbac import Action
@@ -59,13 +60,14 @@ def build_repositories(settings: Settings) -> RepositoryProvider:
     return load_local_repository(settings.data_dir)
 
 
-def build_default_service(settings: Settings) -> DecisionService:
+def build_default_service(settings: Settings, metrics: Metrics | None = None) -> DecisionService:
     retriever = load_clause_corpus(settings.clause_corpus_path)
     return DecisionService(
         repositories=build_repositories(settings),
         provider=AgentsSdkProvider(settings.model_id, retriever, settings.agent_timeout_s, settings.retrieval_top_k),
         audit=InMemoryAuditLog(settings.audit_log_path, layer="copilot-api"),
         settings=settings,
+        metrics=metrics,
     )
 
 
@@ -74,9 +76,12 @@ def _error(status: int, code: str, message: str, request: Request) -> JSONRespon
     return JSONResponse(status_code=status, content=body.model_dump())
 
 
-def create_app(service: DecisionService | None = None, settings: Settings | None = None) -> FastAPI:
+def create_app(
+    service: DecisionService | None = None, settings: Settings | None = None, metrics: Metrics | None = None
+) -> FastAPI:
     settings = settings or Settings.from_env()
-    service = service or build_default_service(settings)
+    metrics = metrics or Metrics("copilot-api")
+    service = service or build_default_service(settings, metrics)
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -85,8 +90,9 @@ def create_app(service: DecisionService | None = None, settings: Settings | None
         if close:
             await close()
 
-    app = FastAPI(title="ClaimSense AI co-pilot", version="0.4.0", lifespan=lifespan)
-    app.state.service = service
+    app = FastAPI(title="ClaimSense AI co-pilot", version="0.5.0", lifespan=lifespan)
+    app.state.service, app.state.metrics = service, metrics
+    app.add_middleware(MetricsMiddleware, metrics=metrics)
 
     # ---------------------------------------------------------------- authentication
 
@@ -150,6 +156,14 @@ def create_app(service: DecisionService | None = None, settings: Settings | None
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:
         return {"status": "ok"}  # liveness only: no data, no auth
+
+    # Prometheus scrape endpoint, protected by the metrics scrape token (ADR-026).
+    app.add_api_route(
+        "/metrics",
+        metrics_endpoint(metrics, settings.metrics_token, service.audit, "copilot-api"),
+        methods=["GET"],
+        include_in_schema=False,
+    )
 
     @app.get("/claims", response_model=ClaimList, responses=_ERRORS)
     async def list_claims(principal: PrincipalDep, cid: CorrelationDep) -> ClaimList:

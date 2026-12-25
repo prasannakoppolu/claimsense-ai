@@ -33,7 +33,9 @@ def headers(settings, user="ADJ-101", role="ADJUSTER", regions=("CENTRAL",), ser
 def test_every_rest_route_requires_service_and_user_tokens(boundary):
     client, _ = boundary
     for route in client.app.routes:
-        if isinstance(route, APIRoute) and route.path not in PUBLIC:
+        if isinstance(route, APIRoute) and route.path == "/metrics":
+            assert route.endpoint.__name__ == "scrape", "/metrics must be guarded by the scrape token"
+        elif isinstance(route, APIRoute) and route.path not in PUBLIC:
             deps = {d.call.__name__ for d in route.dependant.dependencies}
             assert "authenticated_caller" in deps, f"{route.path} is unguarded"
 

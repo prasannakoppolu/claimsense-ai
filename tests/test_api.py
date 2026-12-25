@@ -28,7 +28,9 @@ def test_every_data_route_requires_auth(cases, retriever, settings):
     client, _ = make_client(cases, retriever, settings)
     app = client.app
     for route in app.routes:
-        if isinstance(route, APIRoute) and route.path not in PUBLIC_ROUTES:
+        if isinstance(route, APIRoute) and route.path == "/metrics":
+            assert route.endpoint.__name__ == "scrape", "/metrics must be guarded by the scrape token"
+        elif isinstance(route, APIRoute) and route.path not in PUBLIC_ROUTES:
             deps = {d.call.__name__ for d in route.dependant.dependencies}
             assert "current_principal" in deps, f"{route.path} has no auth dependency"
 

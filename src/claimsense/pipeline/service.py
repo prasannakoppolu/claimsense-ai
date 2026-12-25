@@ -42,6 +42,7 @@ from claimsense.data.audit import AuditLog
 from claimsense.data.repository import RepositoryProvider
 from claimsense.domain.entitlement import AccessDenied, Principal
 from claimsense.domain.facts import compute_facts
+from claimsense.observability.metrics import Metrics
 from claimsense.pipeline.compose import ComposerInput, Composition, compose
 from claimsense.pipeline.verify import (
     EvidenceChecker,
@@ -60,11 +61,13 @@ class DecisionService:
         provider: JudgmentProvider,
         audit: AuditLog,
         settings: Settings,
+        metrics: Metrics | None = None,
     ) -> None:
         self._repositories = repositories
         self._provider = provider
         self._audit = audit
         self._settings = settings
+        self._metrics = metrics
 
     @property
     def audit(self) -> AuditLog:
@@ -163,6 +166,10 @@ class DecisionService:
             )
         )
 
+        if self._metrics:
+            self._metrics.observe_decision(
+                composition.outcome, self._basis(composition).kind, [f.split(":", 1)[0] for f in failures]
+            )
         attributed = [self._attribute(v, retrieved_clause_ids) for v in verified.values()]
         summary = build_summary(composition, facts, verified)
         draft = await repo.put_draft(

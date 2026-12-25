@@ -1,4 +1,4 @@
-.PHONY: help install lint format test check up down smoke two-user-test verify-audit token decide eval eval-docker
+.PHONY: help install lint format test check up down smoke two-user-test verify-audit ops-up drill demo build-evals token decide eval eval-docker
 
 PY ?= python
 USER_ID ?= ADJ-101
@@ -36,6 +36,18 @@ two-user-test:  ## Record the two-user access test against the running stack
 
 verify-audit:  ## Independently verify both audit trails (hash chains, required fields)
 	$(PY) scripts/verify_audit.py var/audit/*.jsonl
+
+ops-up:  ## Start Prometheus (:9090) and Grafana (:3000) alongside the stack
+	docker compose --profile ops up --detach --no-build --wait
+
+drill:  ## Incident drill: bad release -> alarm -> rollback -> verified recovery (Docker)
+	$(PY) scripts/incident_drill.py --mode compose --out reports/incident-drill
+
+demo:  ## Live client demonstration against the running stack
+	$(PY) scripts/demo.py --api-url http://localhost:8000 --data-access-url http://localhost:8001
+
+build-evals:  ## Regenerate the 150-case evaluation suite (seeded)
+	$(PY) scripts/build_eval_suite.py && $(PY) scripts/validate_evals.py
 
 down:  ## Stop the stack
 	docker compose down

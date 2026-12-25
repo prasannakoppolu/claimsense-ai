@@ -1,0 +1,35 @@
+# The ClaimSense alarm (Milestone 5, item 2). One alarm, on the signal adjusters feel first:
+# the co-pilot API answering with server errors (5xx) for more than 5% of calls.
+#
+# Window and hold are short (1m / 30s) so the incident drill completes in minutes.
+# Production values are 5m / 2m (see docs/runbook.md, "Alarm").
+groups:
+  - name: claimsense
+    rules:
+      - record: claimsense:http_requests:rate1m
+        expr: sum by (service) (rate(claimsense_http_requests_total[1m]))
+      - record: claimsense:http_errors:rate1m  # 0 (not absent) while a service has had no 5xx yet
+        expr: |
+          sum by (service) (rate(claimsense_http_requests_total{status=~"5.."}[1m]))
+          or
+          sum by (service) (rate(claimsense_http_requests_total[1m])) * 0
+      - record: claimsense:http_error_ratio:rate1m
+        expr: claimsense:http_errors:rate1m / clamp_min(claimsense:http_requests:rate1m, 1e-9)
+      - record: claimsense:http_latency_p95_seconds:1m
+        expr: histogram_quantile(0.95, sum by (service, le) (rate(claimsense_http_request_duration_seconds_bucket[1m])))
+
+      - alert: ClaimSenseHighErrorRate
+        expr: |
+          claimsense:http_error_ratio:rate1m{service="copilot-api"} > 0.05
+          and on (service)
+          claimsense:http_requests:rate1m{service="copilot-api"} > 0.05
+        for: 30s
+        labels:
+          severity: page
+        annotations:
+          summary: "Co-pilot API error rate {{ $value | humanizePercentage }} (> 5%)"
+          description: >
+            More than 5% of co-pilot API calls are failing with 5xx. Adjusters cannot get first decisions.
+            Most common causes: the data access boundary is unreachable or rejecting the service token
+            (check `claimsense_http_requests_total{service="data-access"}`), or a bad release.
+          runbook: "docs/runbook.md#2-roll-back-a-deployment"
