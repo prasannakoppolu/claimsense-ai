@@ -33,6 +33,7 @@ from claimsense.data.store import SyntheticStore, load_synthetic_store
 from claimsense.data_access.gate import Caller, Gate
 from claimsense.data_access.mcp_server import AuditRefusedMcpRequests, build_mcp_server
 from claimsense.domain.entitlement import AccessDenied, is_entitled
+from claimsense.observability.metrics import Metrics, MetricsMiddleware, metrics_endpoint
 from claimsense.security.rbac import Action, visible_claims
 from claimsense.security.tokens import (
     AuthenticationError,
@@ -52,9 +53,13 @@ def _error(status: int, code: str, message: str, correlation_id: str) -> JSONRes
 
 
 def create_data_access_app(
-    store: SyntheticStore | None = None, audit: AuditLog | None = None, settings: Settings | None = None
+    store: SyntheticStore | None = None,
+    audit: AuditLog | None = None,
+    settings: Settings | None = None,
+    metrics: Metrics | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
+    metrics = metrics or Metrics("data-access")
     store = store or load_synthetic_store(settings.data_dir)
     audit = audit or InMemoryAuditLog(settings.audit_log_path, layer="data-access")
     gate = Gate(audit)
@@ -66,8 +71,9 @@ def create_data_access_app(
         async with mcp.session_manager.run():
             yield
 
-    app = FastAPI(title="ClaimSense data access boundary", version="0.4.0", lifespan=lifespan)
-    app.state.store, app.state.audit = store, audit
+    app = FastAPI(title="ClaimSense data access boundary", version="0.5.0", lifespan=lifespan)
+    app.state.store, app.state.audit, app.state.metrics = store, audit, metrics
+    app.add_middleware(MetricsMiddleware, metrics=metrics)
 
     # ---------------------------------------------------------------- authentication
 
@@ -142,6 +148,13 @@ def create_data_access_app(
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:
         return {"status": "ok"}  # liveness only: no data, no auth
+
+    app.add_api_route(  # Prometheus scrape endpoint, protected by the metrics scrape token (ADR-026)
+        "/metrics",
+        metrics_endpoint(metrics, settings.metrics_token, audit, "data-access"),
+        methods=["GET"],
+        include_in_schema=False,
+    )
 
     @app.get("/cms/claims", response_model=ClaimRecordList)
     def list_claims(caller: CallerDep) -> ClaimRecordList:

@@ -23,3 +23,4 @@ Scale: Likelihood (L) and Impact (I) from 1 (low) to 5 (high). Score = L × I. R
 | Date | Change |
 |---|---|
 | 2026-12-03 | Register opened with R-01 to R-05 |
+| 2026-12-24 | Handover review (Milestone 5). R-03 lowered to residual low: two-user test and 15 leakage cases re-run in CI. R-05 mitigations added: the gate requires the model (fallback ≤ 5%), error-rate alarm `ClaimSenseHighErrorRate`, rollback rehearsed (detected 38 s, recovered 93 s). R-01, R-02 and R-04 stay open until the first gate run with the model and the AWS latency measurement. New watch item: liveness does not check the boundary (drill action 2). Outcomes in `docs/handover/README.md` §4 |

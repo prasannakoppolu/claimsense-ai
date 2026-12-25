@@ -1,0 +1,48 @@
+# promtool test rules ops/prometheus/alerts.test.yml   (run from ops/prometheus)
+rule_files:
+  - alerts.yml
+evaluation_interval: 5s
+
+tests:
+  - name: fires when more than 5% of calls fail for 30s
+    interval: 5s
+    input_series:
+      # 1 call/s, all succeeding for 2 minutes, then half failing
+      - series: 'claimsense_http_requests_total{service="copilot-api",status="200",route="r",method="POST"}'
+        values: "0+5x24 120+2.5x24"
+      - series: 'claimsense_http_requests_total{service="copilot-api",status="503",route="r",method="POST"}'
+        values: "0x24 0+2.5x24"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ClaimSenseHighErrorRate
+        exp_alerts: []
+      - eval_time: 3m30s
+        alertname: ClaimSenseHighErrorRate
+        exp_alerts:
+          - exp_labels:
+              service: copilot-api
+              severity: page
+            exp_annotations:
+              summary: "Co-pilot API error rate 50% (> 5%)"
+              runbook: "docs/runbook.md#2-roll-back-a-deployment"
+              description: "More than 5% of co-pilot API calls are failing with 5xx. Adjusters cannot get first decisions. Most common causes: the data access boundary is unreachable or rejecting the service token (check `claimsense_http_requests_total{service=\"data-access\"}`), or a bad release.\n"
+
+  - name: stays quiet when traffic is too low to judge
+    interval: 5s
+    input_series:
+      - series: 'claimsense_http_requests_total{service="copilot-api",status="503",route="r",method="POST"}'
+        values: "0x30 1x30"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ClaimSenseHighErrorRate
+        exp_alerts: []
+
+  - name: client errors (401/403) never page
+    interval: 5s
+    input_series:
+      - series: 'claimsense_http_requests_total{service="copilot-api",status="403",route="r",method="POST"}'
+        values: "0+5x60"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ClaimSenseHighErrorRate
+        exp_alerts: []

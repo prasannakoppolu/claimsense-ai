@@ -1,0 +1,25 @@
+{
+  "drill": "bad release 0.5.1-bad (service-token secret drift) \u2192 rollback to 0.5.0",
+  "mode": "processes",
+  "events_utc": {
+    "T0_baseline_healthy": "2026-12-25T02:21:01.077887+00:00",
+    "T1_bad_release_deployed": "2026-12-25T02:21:02.295605+00:00",
+    "T2_alarm_firing": "2026-12-25T02:21:40.341679+00:00",
+    "T3_rollback_started": "2026-12-25T02:21:40.341720+00:00",
+    "T4_previous_release_running": "2026-12-25T02:21:42.067316+00:00",
+    "smoke_passed_after_rollback": "2026-12-25T02:21:42.304406+00:00",
+    "T5_verified_recovery": "2026-12-25T02:22:35.370106+00:00"
+  },
+  "time_to_detect_s": 38,
+  "time_to_rollback_s": 2,
+  "time_to_verified_recovery_s": 93,
+  "time_from_detection_to_verified_recovery_s": 55,
+  "requests_during_incident": 155,
+  "requests_failed_during_incident": 154,
+  "status_counts_during_incident": {
+    "0": 5,
+    "200": 1,
+    "503": 149
+  },
+  "liveness_during_incident": 200
+}
