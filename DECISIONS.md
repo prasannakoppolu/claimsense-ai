@@ -434,3 +434,45 @@ The boundary verifies both tokens and re-checks entitlement for the actual user.
 **Alternatives considered.**
 - *An import adapter converting to the old shapes.* Offered; the owner chose native formats.
 - *Use the past status as gold labels as is.* Rejected where the wording overrules it (approvals on lapsed policies).
+
+---
+
+## ADR-032 — AWS deployment: three Fargate services behind CloudFront, audit trails on EFS
+**Date:** 2026-12-29 · **Status:** Accepted (implements ADR-007)
+
+**Decision.** `infra/aws/claimsense.yaml` deploys the data access boundary, the co-pilot API and the console as three ECS Fargate services from one image. They find each other through Cloud Map (`*.claimsense.local`).
+- **Routing.** An Application Load Balancer routes `/claims`, `/audit` and `/docs` to the API, `/mcp` to the boundary, and the page to the console. `/metrics` is refused at the edge, and so is everything else.
+- **CloudFront** sits in front, giving HTTPS on its own `*.cloudfront.net` name without a domain. It adds a secret header, and the load balancer refuses requests without it.
+- **Audit trails** go to encrypted EFS with backups, through an access point owned by the image's non-root user.
+- **Secrets** (service token, metrics token, OpenAI key) live in Secrets Manager; the first two are generated at deploy time.
+- **Releases** are immutable `sha-<commit>` tags in ECR (`infra/aws/registry.yaml`). `scripts/aws/deploy.sh` builds, pushes and deploys; with `IMAGE_TAG` it rolls back without rebuilding. ECS deployment circuit breakers roll back a release that never becomes healthy.
+- **Observability.** The existing CloudWatch dashboard and alarm (ADR-026) are deployed against this load balancer.
+- **Network.** Tasks run in public subnets with public IPs and no NAT gateway; security groups admit only the load balancer and each other.
+
+**Reason.** The acceptance criteria ask for a deployed system that a first-time user can use from its documentation. That needs HTTPS (Cognito's hosted sign-in requires HTTPS callback addresses), durable audit trails (container disks are wiped on restart) and a one-command, rehearsable deploy and rollback. CloudFront gives HTTPS without buying a domain. One task per service keeps the single-writer audit files and the console's in-memory sessions correct.
+
+**Alternatives considered.**
+- *Private subnets with a NAT gateway.* Deferred: a fixed monthly cost for a capstone deployment; the security groups give the isolation that matters here.
+- *ACM certificate on the load balancer.* Needs a domain the client doesn't have yet; CloudFront covers it.
+- *Audit trail in CloudWatch Logs.* Loses the hash-chain file that `verify_audit.py` checks; EFS keeps the same format as local.
+- *App Runner.* Simpler, but no EFS and less control over routing; ECS was the architecture's choice (ADR-007).
+
+---
+
+## ADR-033 — Real sign-in: Cognito hosted page, access tokens verified in code, roles from groups
+**Date:** 2026-12-29 · **Status:** Accepted (implements ADR-016)
+
+**Decision.**
+- **Services.** With `CLAIMSENSE_AUTH_MODE=cognito`, the services accept only RS256 **access** tokens from the configured user pool. Each token is checked against the pool's published keys (fetched once and cached) for issuer, expiry, `token_use=access` and the app client it was issued to.
+- **Role and regions** come from the user's Cognito groups: exactly one `role-<ROLE>` group and any number of `region-<REGION>` groups. The user ID is the Cognito username.
+- **Development tokens** (HS256) stay for local runs, tests and CI. Each mode accepts only its own algorithm, so one kind of token can never pass as the other.
+- **The console** in cognito mode sends users to Cognito's hosted page using the authorization code flow with PKCE. It exchanges the code server-side, verifies the token exactly as the services do, and keeps it in a server-side session. The browser holds only an HttpOnly, Secure, SameSite=Lax cookie, and requests that change something must carry a custom header.
+- **Users** are created by an administrator only (`scripts/aws/create_users.py`): a one-time temporary password, changed at first sign-in. There is no self sign-up.
+- **Locally**, the persona dropdown stays.
+
+**Reason.** Criterion 2 on a deployed system means real users signing in, not a dropdown that skips sign-in. Cognito hosts the sign-in page, password rules, temporary passwords and lockout, so the codebase stores no passwords. Access tokens, not ID tokens, are what an API should accept. Groups are carried in access tokens, so no extra Lambda is needed to put the role in the token. Keeping the token server-side means page scripts can never read it.
+
+**Consequences.**
+- Switching user in a demo means signing out and in; the tour says who each step needs.
+- The console's sessions are in memory, so it runs as one task and a restart signs people out.
+- MFA is off for the demo pool. Turn it on before real users.

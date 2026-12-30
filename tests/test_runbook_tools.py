@@ -87,3 +87,17 @@ def test_add_user_accepts_directory_user_names(users_file):
 def test_add_user_refuses_malformed_user_names(users_file, user_id):
     with pytest.raises(ValueError, match="must look like"):
         add_user(users_file, user_id, "ADJUSTER", ["SOUTH"])
+
+
+def test_cognito_groups_for_each_user():
+    from scripts.aws.create_users import groups_for
+
+    assert groups_for({"user_id": "alice", "role": "ADJUSTER", "regions": ["SOUTH"]}) == [
+        "role-ADJUSTER",
+        "region-SOUTH",
+    ]
+    assert groups_for({"user_id": "grace", "role": "AUDITOR", "regions": []}) == ["role-AUDITOR"]
+    with pytest.raises(ValueError, match="auditors have no regions"):
+        groups_for({"user_id": "x", "role": "AUDITOR", "regions": ["SOUTH"]})
+    with pytest.raises(ValueError, match="unknown role"):
+        groups_for({"user_id": "x", "role": "ROOT", "regions": []})

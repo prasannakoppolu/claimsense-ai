@@ -44,7 +44,17 @@ The tour is defined per dataset in `data/<dataset>/demo_tour.json`; without that
 
 ![Refused at both layers, then traced by the auditor](demo-console/3-refusal-and-audit-trace.png)
 
-## How sign-in works here, and why it's safe for a demo only
+## On AWS: real sign-in
+
+Deployed with `scripts/aws/deploy.sh` (see [`aws-deployment.md`](aws-deployment.md)), the console runs with `CLAIMSENSE_UI_AUTH=cognito`:
+
+- **Sign in** sends you to Cognito's hosted sign-in page and brings you back signed in. The dropdown then shows only you, plus "Send no token" for the 401.
+- To act as someone else, sign out and sign in as them. Tour steps that need a different user tell you who.
+- Your token stays on the server; the browser only holds a session cookie (ADR-033).
+
+![The console on AWS before sign-in](demo-console/4-cognito-signed-out.png)
+
+## Local: how persona sign-in works, and why it's safe for a demo only
 
 Production users sign in through Cognito (ADR-016). The console stands in for that: it mints a short-lived **development** user token for the chosen persona, server-side, exactly as the tests and `scripts/demo.py` do. The token never reaches the browser. To keep it out of real environments:
 

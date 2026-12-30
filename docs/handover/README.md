@@ -12,7 +12,7 @@ This page indexes everything produced during the engagement, says where each suc
 | Operate it | [`docs/runbook.md`](../runbook.md) (four procedures plus the alarm response) |
 | Present it | [Client deck](https://claude.ai/artifact/S9rnoveiR5jt1EqH6TKaqs), [`docs/milestone-5/client-presentation.md`](../milestone-5/client-presentation.md) and the browser [demo console](../demo-console.md) |
 | Test on the client's own (made-up) data | [`data/client_sample/`](../../data/client_sample/README.md) and the [backtest](../client-sample/backtest.md) |
-| Change it safely | [`evals/README.md`](../../evals/README.md) (the release gate) and [`DECISIONS.md`](../../DECISIONS.md) (31 dated decisions) |
+| Change it safely | [`evals/README.md`](../../evals/README.md) (the release gate) and [`DECISIONS.md`](../../DECISIONS.md) (33 dated decisions) |
 | Read the code | `src/claimsense/api/app.py` (entry point) → `pipeline/service.py` → `agents/` → `pipeline/compose.py` |
 
 ## 2. Every artefact, by milestone
@@ -123,7 +123,7 @@ Every secret is read from the environment (`src/claimsense/config.py`). Developm
 - [ ] Add `OPENAI_API_KEY` as an Actions secret; re-run CI; record the first gate report (closes or opens SC-1 and SC-4).
 - [ ] Generate production values for every secret in §5; store them in Secrets Manager; remove development defaults from deployed environments.
 - [ ] Provision AWS (ECS Fargate, ALB, ECR) per ADR-007; set `AWS_ROLE_ARN`; deploy `infra/aws/observability.yaml`; subscribe on-call to the SNS topic.
-- [ ] Connect Cognito in place of development user tokens (ADR-016); move the user directory there.
+- [ ] Deploy with `scripts/aws/deploy.sh` (ADR-032) and create the users with `scripts/aws/create_users.py`; Cognito replaces the development tokens there (ADR-033).
 - [ ] Name an on-call owner for `ClaimSenseHighErrorRate`; run `make drill` once with them.
 - [ ] Claims QA Lead confirms the injection-case labelling (REFER_SIU under PM-5.2) and owns corpus updates (runbook §4).
 - [ ] Head of SIU reviews the REFER_SIU cases and signs off SC-4 after the first gate run.
@@ -134,8 +134,8 @@ Every secret is read from the environment (`src/claimsense/config.py`). Developm
 
 - **No scored evaluation with the model yet.** All accuracy claims wait for the first gate run.
 - **Synthetic data is cleaner than real files.** Real OCR noise, scanned photos and longer documents will lower accuracy; expect a re-baseline in the pilot.
-- **Development authentication.** HS256 tokens signed with a shared secret; Cognito is designed (ADR-016) but not connected.
+- **Cognito sign-in is built but not yet deployed.** The services verify Cognito access tokens and the console signs in through Cognito's hosted page (ADR-033); locally, development tokens and the persona dropdown remain.
 - **Local persistence.** Drafts and audit trails are files under `var/`; on AWS they move to durable storage (append-only table or CloudWatch Logs).
 - **Retrieval is in-process BM25** (ADR-013). The PostgreSQL + pgvector backend from ADR-008 is behind the same interface but not built.
 - **Liveness does not check the boundary.** A bad release passes its health check (drill action 2): add a readiness check before production.
-- **Not deployed to AWS.** Templates and CI steps exist; nothing has been provisioned.
+- **Not deployed to AWS yet.** `scripts/aws/deploy.sh` and `infra/aws/` deploy the whole system (ADR-032), but nothing has been provisioned; the first deploy is the end-to-end test.

@@ -35,10 +35,14 @@ class Settings:
     clause_corpus_path: Path = REPO_ROOT / "evals" / "fixtures" / "policy_clauses.json"
     audit_log_path: Path | None = None  # None = keep audit records in memory only
 
-    # Authentication (ADR-016: HS256 locally; Cognito RS256/JWKS from Milestone 4)
+    # Authentication (ADR-016, ADR-033). "dev": HS256 tokens signed with jwt_secret (local, tests, CI).
+    # "cognito": RS256 access tokens from an Amazon Cognito user pool, verified against its JWKS.
+    auth_mode: str = "dev"
     jwt_secret: str = field(default="dev-only-insecure-secret-change-me-000", repr=False)
     jwt_audience: str = "claimsense-api"
     jwt_issuer: str = "claimsense-local"
+    cognito_issuer: str | None = None  # https://cognito-idp.<region>.amazonaws.com/<user pool id>
+    cognito_client_id: str | None = None  # the app client the access token must have been issued to
 
     # Data access boundary (ADR-022). None = serve the synthetic systems in-process (tests, local dev).
     data_access_url: str | None = None
@@ -50,6 +54,12 @@ class Settings:
 
     # Machine credential Prometheus presents to scrape /metrics (ADR-026).
     metrics_token: str = field(default="dev-only-metrics-scrape-token", repr=False)
+
+    def __post_init__(self) -> None:
+        if self.auth_mode not in {"dev", "cognito"}:
+            raise ValueError(f"CLAIMSENSE_AUTH_MODE must be dev or cognito, got {self.auth_mode!r}")
+        if self.auth_mode == "cognito" and not (self.cognito_issuer and self.cognito_client_id):
+            raise ValueError("cognito auth needs CLAIMSENSE_COGNITO_ISSUER and CLAIMSENSE_COGNITO_CLIENT_ID")
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -66,6 +76,9 @@ class Settings:
                 _env("CLAIMSENSE_CLAUSE_CORPUS", str(REPO_ROOT / "evals" / "fixtures" / "policy_clauses.json"))
             ),
             audit_log_path=Path(audit) if audit else None,
+            auth_mode=_env("CLAIMSENSE_AUTH_MODE", "dev"),
+            cognito_issuer=_env("CLAIMSENSE_COGNITO_ISSUER", "") or None,
+            cognito_client_id=_env("CLAIMSENSE_COGNITO_CLIENT_ID", "") or None,
             jwt_secret=_env("CLAIMSENSE_JWT_SECRET", "dev-only-insecure-secret-change-me-000"),
             jwt_audience=_env("CLAIMSENSE_JWT_AUDIENCE", "claimsense-api"),
             jwt_issuer=_env("CLAIMSENSE_JWT_ISSUER", "claimsense-local"),

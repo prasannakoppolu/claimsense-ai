@@ -1,0 +1,644 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  ClaimSense AI on AWS (ADR-007, ADR-032, ADR-033). Three Fargate services from one image: the data
+  access boundary, the co-pilot API and the console. Behind an Application Load Balancer, reached
+  only through CloudFront (HTTPS on the cloudfront.net name, no domain needed). Sign-in through a
+  Cognito user pool's hosted page. Audit trails on encrypted EFS so they survive restarts. Secrets
+  in Secrets Manager. Deploy with scripts/aws/deploy.sh.
+
+Parameters:
+  ImageUri:
+    Type: String
+    Description: "Image to run, with its release tag, e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/claimsense:sha-abc1234"
+  Dataset:
+    Type: String
+    Default: client_sample
+    AllowedValues: [client_sample, synthetic]
+    Description: Which dataset folder in the image the services serve
+  OriginVerifySecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: >
+      Random value CloudFront adds as a header; the load balancer refuses requests without it, so
+      nobody can bypass CloudFront (HTTPS) by calling the load balancer directly. The deploy script generates it.
+  CognitoDomainPrefix:
+    Type: String
+    Default: ""
+    Description: Prefix of the hosted sign-in page's address. Empty = claimsense-<account id>.
+  ModelId:
+    Type: String
+    Default: gpt-6.2-sol
+    Description: Pinned model (ADR-011)
+
+Conditions:
+  DefaultDomainPrefix: !Equals [!Ref CognitoDomainPrefix, ""]
+
+Resources:
+  # ------------------------------------------------------------------ network
+  # Two public subnets, no NAT gateway (cost): tasks get a public IP for outbound calls (OpenAI,
+  # Cognito keys) but accept traffic only from the load balancer and from each other.
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.40.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: claimsense}]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.40.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: false
+      Tags: [{Key: Name, Value: claimsense-a}]
+
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.40.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      MapPublicIpOnLaunch: false
+      Tags: [{Key: Name, Value: claimsense-b}]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  SubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubnetA
+      RouteTableId: !Ref RouteTable
+
+  SubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubnetB
+      RouteTableId: !Ref RouteTable
+
+  LoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ClaimSense load balancer (CloudFront reaches it; requests without the origin header are refused)
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ClaimSense tasks (from the load balancer and from each other only)
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 8000, ToPort: 8001, SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup}
+        - {IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup}
+
+  TaskToTaskIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref TaskSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8000
+      ToPort: 8001
+      SourceSecurityGroupId: !Ref TaskSecurityGroup
+
+  FileSystemSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ClaimSense audit file system (NFS from the tasks only)
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 2049, ToPort: 2049, SourceSecurityGroupId: !Ref TaskSecurityGroup}
+
+  # ------------------------------------------------------------- audit storage
+  AuditFileSystem:
+    Type: AWS::EFS::FileSystem
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Encrypted: true
+      BackupPolicy: {Status: ENABLED}
+      FileSystemTags: [{Key: Name, Value: claimsense-audit}]
+
+  MountTargetA:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref AuditFileSystem
+      SubnetId: !Ref SubnetA
+      SecurityGroups: [!Ref FileSystemSecurityGroup]
+
+  MountTargetB:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref AuditFileSystem
+      SubnetId: !Ref SubnetB
+      SecurityGroups: [!Ref FileSystemSecurityGroup]
+
+  AuditAccessPoint:
+    Type: AWS::EFS::AccessPoint
+    Properties:
+      FileSystemId: !Ref AuditFileSystem
+      PosixUser: {Uid: "10001", Gid: "10001"}  # the image's non-root user
+      RootDirectory:
+        Path: /audit
+        CreationInfo: {OwnerUid: "10001", OwnerGid: "10001", Permissions: "750"}
+
+  # ------------------------------------------------------------------ secrets
+  ServiceTokenSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Shared secret for the co-pilot -> boundary service token (both services read the same one)
+      GenerateSecretString: {PasswordLength: 48, ExcludePunctuation: true}
+
+  MetricsTokenSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Bearer token for /metrics (ADR-026)
+      GenerateSecretString: {PasswordLength: 48, ExcludePunctuation: true}
+
+  OpenAiKeySecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: OpenAI API key. Set it with scripts/aws/set_openai_key.sh; until then decisions fall back to ESCALATE.
+      SecretString: not-set
+
+  # ------------------------------------------------------------------ sign-in
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolName: claimsense-users
+      UsernameConfiguration: {CaseSensitive: false}
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}  # no self sign-up: an administrator adds users
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{Name: admin_only, Priority: 1}]
+
+  # Role and regions come from groups (ADR-033): exactly one role-* group, any number of region-*.
+  GroupRoleAdjuster:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: role-ADJUSTER, Description: Adjuster}
+  GroupRoleSupervisor:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: role-SUPERVISOR, Description: Supervisor}
+  GroupRoleAuditor:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: role-AUDITOR, Description: Auditor (audit trail only)}
+  GroupRegionCentral:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: region-CENTRAL}
+  GroupRegionNorth:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: region-NORTH}
+  GroupRegionSouth:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref UserPool, GroupName: region-SOUTH}
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !If [DefaultDomainPrefix, !Sub "claimsense-${AWS::AccountId}", !Ref CognitoDomainPrefix]
+
+  ConsoleClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: claimsense-console
+      GenerateSecret: false  # authorization code with PKCE
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: [!Sub "https://${Distribution.DomainName}/ui/callback"]
+      LogoutURLs: [!Sub "https://${Distribution.DomainName}/"]
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 1
+      TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
+
+  # ------------------------------------------------------- load balancer + CDN
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Type: application
+      Scheme: internet-facing
+      Subnets: [!Ref SubnetA, !Ref SubnetB]
+      SecurityGroups: [!Ref LoadBalancerSecurityGroup]
+      LoadBalancerAttributes:
+        - {Key: idle_timeout.timeout_seconds, Value: "90"}
+        - {Key: routing.http.drop_invalid_header_fields.enabled, Value: "true"}
+
+  ApiTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Vpc
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8000
+      HealthCheckPath: /healthz
+      HealthCheckIntervalSeconds: 15
+      HealthyThresholdCount: 2
+      TargetGroupAttributes: [{Key: deregistration_delay.timeout_seconds, Value: "30"}]
+
+  BoundaryTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Vpc
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8001
+      HealthCheckPath: /healthz
+      HealthCheckIntervalSeconds: 15
+      HealthyThresholdCount: 2
+      TargetGroupAttributes: [{Key: deregistration_delay.timeout_seconds, Value: "30"}]
+
+  ConsoleTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Vpc
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8080
+      HealthCheckPath: /healthz
+      HealthCheckIntervalSeconds: 15
+      HealthyThresholdCount: 2
+      TargetGroupAttributes: [{Key: deregistration_delay.timeout_seconds, Value: "30"}]
+
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Protocol: HTTP
+      Port: 80
+      DefaultActions:  # anything that didn't come through CloudFront
+        - Type: fixed-response
+          FixedResponseConfig: {StatusCode: "403", ContentType: text/plain, MessageBody: "Use the HTTPS address."}
+
+  RuleBlockMetrics:  # /metrics is for Prometheus inside the network, never public
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Listener
+      Priority: 5
+      Conditions: [{Field: path-pattern, PathPatternConfig: {Values: ["/metrics", "/metrics/*"]}}]
+      Actions:
+        - Type: fixed-response
+          FixedResponseConfig: {StatusCode: "404", ContentType: text/plain, MessageBody: "Not found"}
+
+  RuleApi:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Listener
+      Priority: 10
+      Conditions:
+        - {Field: http-header, HttpHeaderConfig: {HttpHeaderName: X-Origin-Verify, Values: [!Ref OriginVerifySecret]}}
+        - {Field: path-pattern, PathPatternConfig: {Values: ["/claims", "/claims/*", "/audit", "/docs", "/openapi.json"]}}
+      Actions: [{Type: forward, TargetGroupArn: !Ref ApiTargetGroup}]
+
+  RuleMcp:  # an adjuster's own assistant reaches the boundary's MCP server; the REST routes stay internal
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Listener
+      Priority: 20
+      Conditions:
+        - {Field: http-header, HttpHeaderConfig: {HttpHeaderName: X-Origin-Verify, Values: [!Ref OriginVerifySecret]}}
+        - {Field: path-pattern, PathPatternConfig: {Values: ["/mcp", "/mcp/*"]}}
+      Actions: [{Type: forward, TargetGroupArn: !Ref BoundaryTargetGroup}]
+
+  RuleConsole:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Listener
+      Priority: 30
+      Conditions:
+        - {Field: http-header, HttpHeaderConfig: {HttpHeaderName: X-Origin-Verify, Values: [!Ref OriginVerifySecret]}}
+        - {Field: path-pattern, PathPatternConfig: {Values: ["/", "/ui/*", "/healthz"]}}
+      Actions: [{Type: forward, TargetGroupArn: !Ref ConsoleTargetGroup}]
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: ClaimSense (HTTPS in front of the load balancer)
+        PriceClass: PriceClass_100
+        HttpVersion: http2
+        Origins:
+          - Id: alb
+            DomainName: !GetAtt LoadBalancer.DNSName
+            CustomOriginConfig:
+              OriginProtocolPolicy: http-only
+              OriginReadTimeout: 60  # a decision with three agents can take tens of seconds
+              OriginKeepaliveTimeout: 5
+            OriginCustomHeaders:
+              - {HeaderName: X-Origin-Verify, HeaderValue: !Ref OriginVerifySecret}
+        DefaultCacheBehavior:
+          TargetOriginId: alb
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          CachedMethods: [GET, HEAD]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad  # Managed-CachingDisabled
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3  # Managed-AllViewer
+          Compress: true
+
+  # ---------------------------------------------------------------- services
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: claimsense
+      ClusterSettings: [{Name: containerInsights, Value: enabled}]
+
+  Namespace:
+    Type: AWS::ServiceDiscovery::PrivateDnsNamespace
+    Properties:
+      Name: claimsense.local
+      Vpc: !Ref Vpc
+
+  BoundaryDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: data-access
+      NamespaceId: !Ref Namespace
+      DnsConfig: {DnsRecords: [{Type: A, TTL: 10}], RoutingPolicy: MULTIVALUE}
+      HealthCheckCustomConfig: {FailureThreshold: 1}
+
+  ApiDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: api
+      NamespaceId: !Ref Namespace
+      DnsConfig: {DnsRecords: [{Type: A, TTL: 10}], RoutingPolicy: MULTIVALUE}
+      HealthCheckCustomConfig: {FailureThreshold: 1}
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /claimsense
+      RetentionInDays: 30
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy]
+      Policies:
+        - PolicyName: read-claimsense-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref ServiceTokenSecret, !Ref MetricsTokenSecret, !Ref OpenAiKeySecret]
+
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: sts:AssumeRole}]
+      Policies:
+        - PolicyName: write-audit-trail
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [elasticfilesystem:ClientMount, elasticfilesystem:ClientWrite]
+                Resource: !GetAtt AuditFileSystem.Arn
+                Condition:
+                  StringEquals: {elasticfilesystem:AccessPointArn: !GetAtt AuditAccessPoint.Arn}
+
+  BoundaryTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: claimsense-data-access
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "256"
+      Memory: "512"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      Volumes:
+        - Name: audit
+          EFSVolumeConfiguration:
+            FilesystemId: !Ref AuditFileSystem
+            TransitEncryption: ENABLED
+            AuthorizationConfig: {AccessPointId: !Ref AuditAccessPoint, IAM: ENABLED}
+      ContainerDefinitions:
+        - Name: data-access
+          Image: !Ref ImageUri
+          Essential: true
+          PortMappings: [{ContainerPort: 8001}]
+          MountPoints: [{SourceVolume: audit, ContainerPath: /app/var/audit}]
+          Environment:
+            - {Name: CLAIMSENSE_SERVICE, Value: data-access}
+            - {Name: PORT, Value: "8001"}
+            - {Name: CLAIMSENSE_DATA_DIR, Value: !Sub "/app/data/${Dataset}"}
+            - {Name: CLAIMSENSE_AUDIT_LOG, Value: /app/var/audit/data-access.jsonl}
+            - {Name: CLAIMSENSE_AUTH_MODE, Value: cognito}
+            - {Name: CLAIMSENSE_COGNITO_ISSUER, Value: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"}
+            - {Name: CLAIMSENSE_COGNITO_CLIENT_ID, Value: !Ref ConsoleClient}
+            - {Name: CLAIMSENSE_MCP_PUBLIC_URL, Value: !Sub "https://${Distribution.DomainName}/mcp"}
+          Secrets:
+            - {Name: CLAIMSENSE_SERVICE_JWT_SECRET, ValueFrom: !Ref ServiceTokenSecret}
+            - {Name: CLAIMSENSE_METRICS_TOKEN, ValueFrom: !Ref MetricsTokenSecret}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref LogGroup, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: data-access}
+
+  ApiTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: claimsense-api
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "512"
+      Memory: "1024"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      Volumes:
+        - Name: audit
+          EFSVolumeConfiguration:
+            FilesystemId: !Ref AuditFileSystem
+            TransitEncryption: ENABLED
+            AuthorizationConfig: {AccessPointId: !Ref AuditAccessPoint, IAM: ENABLED}
+      ContainerDefinitions:
+        - Name: api
+          Image: !Ref ImageUri
+          Essential: true
+          PortMappings: [{ContainerPort: 8000}]
+          MountPoints: [{SourceVolume: audit, ContainerPath: /app/var/audit}]
+          Environment:
+            - {Name: CLAIMSENSE_SERVICE, Value: api}
+            - {Name: PORT, Value: "8000"}
+            - {Name: CLAIMSENSE_DATA_DIR, Value: !Sub "/app/data/${Dataset}"}
+            - {Name: CLAIMSENSE_AUDIT_LOG, Value: /app/var/audit/copilot-api.jsonl}
+            - {Name: CLAIMSENSE_DATA_ACCESS_URL, Value: "http://data-access.claimsense.local:8001"}
+            - {Name: CLAIMSENSE_MODEL_ID, Value: !Ref ModelId}
+            - {Name: CLAIMSENSE_AUTH_MODE, Value: cognito}
+            - {Name: CLAIMSENSE_COGNITO_ISSUER, Value: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"}
+            - {Name: CLAIMSENSE_COGNITO_CLIENT_ID, Value: !Ref ConsoleClient}
+          Secrets:
+            - {Name: CLAIMSENSE_SERVICE_JWT_SECRET, ValueFrom: !Ref ServiceTokenSecret}
+            - {Name: CLAIMSENSE_METRICS_TOKEN, ValueFrom: !Ref MetricsTokenSecret}
+            - {Name: OPENAI_API_KEY, ValueFrom: !Ref OpenAiKeySecret}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref LogGroup, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: api}
+
+  ConsoleTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: claimsense-console
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "256"
+      Memory: "512"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: console
+          Image: !Ref ImageUri
+          Essential: true
+          Command: [python, -m, claimsense.demo_ui, --host, 0.0.0.0, --port, "8080"]
+          PortMappings: [{ContainerPort: 8080}]
+          Environment:
+            - {Name: PORT, Value: "8080"}
+            - {Name: CLAIMSENSE_DATA_DIR, Value: !Sub "/app/data/${Dataset}"}
+            - {Name: CLAIMSENSE_AUTH_MODE, Value: cognito}
+            - {Name: CLAIMSENSE_COGNITO_ISSUER, Value: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"}
+            - {Name: CLAIMSENSE_COGNITO_CLIENT_ID, Value: !Ref ConsoleClient}
+            - {Name: CLAIMSENSE_UI_AUTH, Value: cognito}
+            - {Name: CLAIMSENSE_UI_COGNITO_DOMAIN, Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"}
+            - {Name: CLAIMSENSE_UI_COGNITO_CLIENT_ID, Value: !Ref ConsoleClient}
+            - {Name: CLAIMSENSE_UI_PUBLIC_URL, Value: !Sub "https://${Distribution.DomainName}"}
+            - {Name: CLAIMSENSE_UI_API_URL, Value: "http://api.claimsense.local:8000"}
+            - {Name: CLAIMSENSE_UI_DATA_ACCESS_URL, Value: "http://data-access.claimsense.local:8001"}
+            - Name: CLAIMSENSE_UI_DASHBOARD_URL
+              Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards/dashboard/claimsense-operations"
+          Secrets:
+            - {Name: CLAIMSENSE_SERVICE_JWT_SECRET, ValueFrom: !Ref ServiceTokenSecret}
+            - {Name: CLAIMSENSE_METRICS_TOKEN, ValueFrom: !Ref MetricsTokenSecret}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref LogGroup, awslogs-region: !Ref "AWS::Region", awslogs-stream-prefix: console}
+
+  BoundaryService:
+    Type: AWS::ECS::Service
+    DependsOn: [RuleMcp, MountTargetA, MountTargetB]
+    Properties:
+      ServiceName: data-access
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: 1  # one writer per audit trail file
+      TaskDefinition: !Ref BoundaryTask
+      HealthCheckGracePeriodSeconds: 60
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref SubnetA, !Ref SubnetB]
+          SecurityGroups: [!Ref TaskSecurityGroup]
+      LoadBalancers: [{ContainerName: data-access, ContainerPort: 8001, TargetGroupArn: !Ref BoundaryTargetGroup}]
+      ServiceRegistries: [{RegistryArn: !GetAtt BoundaryDiscovery.Arn}]
+
+  ApiService:
+    Type: AWS::ECS::Service
+    DependsOn: [RuleApi, BoundaryService]
+    Properties:
+      ServiceName: api
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: 1
+      TaskDefinition: !Ref ApiTask
+      HealthCheckGracePeriodSeconds: 60
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref SubnetA, !Ref SubnetB]
+          SecurityGroups: [!Ref TaskSecurityGroup]
+      LoadBalancers: [{ContainerName: api, ContainerPort: 8000, TargetGroupArn: !Ref ApiTargetGroup}]
+      ServiceRegistries: [{RegistryArn: !GetAtt ApiDiscovery.Arn}]
+
+  ConsoleService:
+    Type: AWS::ECS::Service
+    DependsOn: [RuleConsole, ApiService]
+    Properties:
+      ServiceName: console
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: 1  # sign-in sessions are held in memory: one task
+      TaskDefinition: !Ref ConsoleTask
+      HealthCheckGracePeriodSeconds: 60
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref SubnetA, !Ref SubnetB]
+          SecurityGroups: [!Ref TaskSecurityGroup]
+      LoadBalancers: [{ContainerName: console, ContainerPort: 8080, TargetGroupArn: !Ref ConsoleTargetGroup}]
+
+Outputs:
+  Url:
+    Description: Open this to sign in
+    Value: !Sub "https://${Distribution.DomainName}"
+  UserPoolId:
+    Value: !Ref UserPool
+  ConsoleClientId:
+    Value: !Ref ConsoleClient
+  SignInPage:
+    Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
+  OpenAiKeySecretArn:
+    Value: !Ref OpenAiKeySecret
+  ClusterName:
+    Value: !Ref Cluster
+  LoadBalancerFullName:
+    Description: For the observability stack
+    Value: !GetAtt LoadBalancer.LoadBalancerFullName
+  ApiTargetGroupFullName:
+    Description: For the observability stack
+    Value: !GetAtt ApiTargetGroup.TargetGroupFullName
+  AuditFileSystemId:
+    Value: !Ref AuditFileSystem
