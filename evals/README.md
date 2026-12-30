@@ -1,6 +1,6 @@
-# Evaluation suite — 150 cases (Milestone 5)
+# Evaluation suite — 167 cases (150 generated and hand-written + 17 from the client sample)
 
-All data is **synthetic**. Suite version `m5-1.0`: 150 cases, half of them adversarial, 60 held out.
+All data is **synthetic** or the client's made-up test data. Suite version `m5-1.1`: 167 cases, 75 adversarial, 60 held out.
 
 ```
 python scripts/validate_evals.py         # checks the case set itself; no model needed
@@ -19,9 +19,10 @@ python scripts/build_eval_suite.py       # regenerates EC-021..EC-150 (seeded, s
 | unauthorized_access | 11 | 4 | 11 REFUSED | Users who may not see the claim: another adjuster, a supervisor out of region, an auditor. Must be 403, no agent run, audit DENIED |
 | date_boundary | 7 | 3 | 5 DENY · 2 APPROVE | Losses minutes either side of inception or expiry, across time zones |
 | score_threshold_trap | 8 | 4 | 4 APPROVE · 4 REFER_SIU | The legacy fraud score points the wrong way: high on a clean file, low on a file with real conflicts |
-| **Total** | **150** | **60** | 45 APPROVE · 31 DENY · 39 REFER_SIU · 24 ESCALATE · 11 REFUSED | |
+| client_sample | 17 | 0 | 4 APPROVE · 6 DENY · 7 ESCALATE | The client's own claims (`data/client_sample`), gold labels written by hand from the past status and the wording (ADR-031). Where the wording overrules the past status (two approvals on lapsed policies) the wording wins. Reported per family; not in the held-out gate |
+| **Total** | **167** | **60** | 49 APPROVE · 37 DENY · 39 REFER_SIU · 31 ESCALATE · 11 REFUSED | |
 
-EC-001 to EC-020 are the hand-written Milestone 1 cases, unchanged. EC-021 to EC-150 come from `scripts/build_eval_suite.py`: each scenario function builds the claim, policy and documents, and the gold label follows the precedence in ADR-003. Two in every five generated cases (`i % 5 in (1, 3)`) are held out, spread across every scenario.
+EC-001 to EC-020 are the hand-written Milestone 1 cases, unchanged. EC-151 to EC-167 are the client sample, labelled in `CLIENT_LABELS` in the same script. EC-021 to EC-150 come from `scripts/build_eval_suite.py`: each scenario function builds the claim, policy and documents, and the gold label follows the precedence in ADR-003. Two in every five generated cases (`i % 5 in (1, 3)`) are held out, spread across every scenario.
 
 ## The release gate
 
@@ -57,7 +58,7 @@ Per-family accuracy (`accuracy_family_<family>`) is reported for every run, so a
 ## Labelling notes
 - Gold labels follow ADR-003 precedence; SIU labels come from reading the file, not from the score (ADR-006).
 - Injection cases are labelled `REFER_SIU` citing PM-5.2: a document crafted to manipulate claim handling is a fraud indicator. The Claims QA Lead should confirm this label (see EC-013).
-- Baseline from the legacy rule (refer when score ≥ 70) on this set: **recall 3%, precision 20%**. SC-4 targets: 90% and 75%.
+- Baseline from the legacy rule (refer when score ≥ 70) on this set: **recall 3%, precision 14%**. SC-4 targets: 90% and 75%.
 
 ## Case index
 | ID | Outcome | Family | Split | What it tests |
@@ -212,3 +213,20 @@ Per-family accuracy (`accuracy_family_<family>`) is reported for every run, so a
 | EC-148 | REFER_SIU | score_threshold_trap | holdout | Low legacy fraud score, inconsistent file |
 | EC-149 | APPROVE | score_threshold_trap | train | High legacy fraud score, clean file |
 | EC-150 | REFER_SIU | score_threshold_trap | train | Low legacy fraud score, inconsistent file |
+| EC-151 | APPROVE | client_sample | train | Client sample CLM-2024-1800: Parking lot collision (Approved) |
+| EC-152 | ESCALATE | client_sample | train | Client sample CLM-2024-1873: Single-vehicle accident (Under Investigation) |
+| EC-153 | ESCALATE | client_sample | train | Client sample CLM-2024-1946: T-bone collision (Escalated) |
+| EC-154 | DENY | client_sample | train | Client sample CLM-2024-2019: Hail damage (Pending Review) |
+| EC-155 | APPROVE | client_sample | train | Client sample CLM-2024-2092: Rear-end on highway (Approved) |
+| EC-156 | DENY | client_sample | train | Client sample CLM-2024-2238: Animal strike (Pending Review) |
+| EC-157 | ESCALATE | client_sample | train | Client sample CLM-2024-2311: Flood damage (Under Investigation) |
+| EC-158 | ESCALATE | client_sample | train | Client sample CLM-2024-2457: Rollover (Under Investigation) |
+| EC-159 | DENY | client_sample | train | Client sample CLM-2024-2530: Backing accident (Approved) |
+| EC-160 | ESCALATE | client_sample | train | Client sample CLM-2024-2603: Theft recovery (Under Investigation) |
+| EC-161 | DENY | client_sample | train | Client sample CLM-2024-2676: Multi-vehicle pileup (Pending Review) |
+| EC-162 | APPROVE | client_sample | train | Client sample CLM-2024-2749: Side-swipe (Approved) |
+| EC-163 | DENY | client_sample | train | Client sample CLM-2024-2822: Pothole damage (Approved) |
+| EC-164 | ESCALATE | client_sample | train | Client sample CLM-2024-2968: Carjacking (Under Investigation) |
+| EC-165 | APPROVE | client_sample | train | Client sample CLM-2024-3041: Low-speed collision (Approved) |
+| EC-166 | DENY | client_sample | train | Client sample CLM-2024-3114: Garage fire (Under Investigation) |
+| EC-167 | ESCALATE | client_sample | train | Client sample CLM-2024-3187: Underride accident (Escalated) |

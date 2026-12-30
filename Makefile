@@ -1,4 +1,4 @@
-.PHONY: help install lint format test check up down smoke two-user-test verify-audit ops-up drill demo build-evals token decide eval eval-docker
+.PHONY: help install lint format test check up down smoke two-user-test verify-audit ops-up drill demo build-evals token decide eval eval-docker up-client ui ui-client ui-up backtest
 
 PY ?= python
 USER_ID ?= ADJ-101
@@ -45,6 +45,24 @@ drill:  ## Incident drill: bad release -> alarm -> rollback -> verified recovery
 
 demo:  ## Live client demonstration against the running stack
 	$(PY) scripts/demo.py --api-url http://localhost:8000 --data-access-url http://localhost:8001
+
+up-client:  ## Start the stack on the client's sample data (data/client_sample) instead of the generated set
+	mkdir -p var/audit && chmod a+rwx var/audit
+	CLAIMSENSE_DATASET=client_sample docker compose up --build --detach --wait
+	@echo "Serving data/client_sample. Sign in as alice, bob, carol, david, eve (adjusters), frank (supervisor), grace (auditor)."
+
+ui:  ## Demo console in the browser on http://localhost:8080 (needs the stack: make up)
+	$(PY) -m claimsense.demo_ui --port 8080
+
+ui-client:  ## Demo console for the client sample (needs make up-client)
+	CLAIMSENSE_DATA_DIR=data/client_sample $(PY) -m claimsense.demo_ui --port 8080
+
+backtest:  ## Co-pilot vs the client's past statuses, claim by claim -> docs/client-sample/backtest.md
+	$(PY) scripts/backtest_client_sample.py
+
+ui-up:  ## Demo console as a container on http://localhost:8080 (compose "demo" profile; same dataset as the stack)
+	docker compose --profile demo up --detach --no-build --wait ui
+	@echo "Demo console on http://localhost:8080"
 
 build-evals:  ## Regenerate the 150-case evaluation suite (seeded)
 	$(PY) scripts/build_eval_suite.py && $(PY) scripts/validate_evals.py

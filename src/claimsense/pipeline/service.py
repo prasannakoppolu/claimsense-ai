@@ -5,7 +5,8 @@
 3. Load claim file (code)  - this claim's policy and documents only, through the data access
                              boundary acting on behalf of the user (which re-checks and audits)
 4. Deterministic facts     - dates, money, thresholds, injection detector
-5. Judgments (model)       - three agents in parallel, skipped when the policy is not in force
+5. Judgments (model)       - three agents in parallel, skipped when the policy is not in force or the
+                             section of cover isn't bought
 6. Verification (code)     - citations checked against retrieval log and document text
 7. Composition (code)      - ADR-003 precedence
 8. Draft write (code)      - idempotent on run_id; never final
@@ -151,7 +152,8 @@ class DecisionService:
         verified: dict[str, VerifiedJudgment] = {}
         failures: list[str] = []
         retrieved_clause_ids: set[str] = set()
-        if facts.policy_in_force:  # a lapsed policy is decided in code; no model call is made
+        # A lapsed policy, or a section not bought, is decided in code: no model call is made.
+        if facts.policy_in_force and facts.cover_section_purchased:
             judgments = await self._provider.judge(render_claim_file(claim, policy, documents, facts))
             verified, failures = self._verify(judgments, documents)
             retrieved_clause_ids = set(judgments.retrieval_log.returned_ids)
@@ -163,6 +165,7 @@ class DecisionService:
                 fraud_consistency=verified.get("fraud_consistency"),
                 specialist_referral=verified.get("specialist_referral"),
                 agent_failures=failures,
+                cover_section=claim.cover_section,
             )
         )
 

@@ -25,7 +25,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-claimsense = ["agents/prompts/*.md"]
+claimsense = ["agents/prompts/*.md", "demo_ui/static/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

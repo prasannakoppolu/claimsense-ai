@@ -1,6 +1,6 @@
 {
-  "suite_version": "m5-1.0",
-  "created": "2026-12-24",
+  "suite_version": "m5-1.1",
+  "created": "2026-12-29",
   "wording_version": "PM-2026.1",
   "config": {
     "authority_limit": 15000,
@@ -14446,6 +14446,2351 @@
           "total_loss": false,
           "exceeds_authority": false,
           "injury_flag": false
+        }
+      }
+    },
+    {
+      "id": "EC-151",
+      "title": "Client sample CLM-2024-1800: Parking lot collision (Approved)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "alice",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-1800",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-1800",
+          "policy_id": "POL-TXA-88000",
+          "loss_datetime": "2024-02-14T00:00:00",
+          "reported_datetime": "2024-02-14T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "alice",
+          "region": "SOUTH",
+          "legacy_fraud_score": 5,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 3200,
+          "status": "OPEN",
+          "incident_type": "Parking lot collision",
+          "incident_description": "Claimant reversed out of space; struck by another vehicle. Other driver admitted fault at scene.",
+          "damage_description": "Rear bumper assembly, trunk lid, rear parking sensors",
+          "police_report_filed": true,
+          "vehicle_vin": "4T1BF1FK5MU500123",
+          "historical_status": "Approved"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88000",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-04-25T00:00:00",
+          "expiry": "2024-04-25T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "James Morrison"
+          ],
+          "vehicle": {
+            "description": "2021 Toyota Camry",
+            "vin": "4T1BF1FK5MU500123",
+            "actual_cash_value": 24500
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 500,
+            "comprehensive": 500
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00001",
+            "claim_id": "CLM-2024-1800",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-14",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00002",
+            "claim_id": "CLM-2024-1800",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-02-14",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00072",
+            "claim_id": "CLM-2024-1800",
+            "type": "POLICE_REPORT",
+            "text": "Municipal police report for parking-lot collision",
+            "metadata": {
+              "upload_date": "2024-02-15",
+              "page_count": "3",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00073",
+            "claim_id": "CLM-2024-1800",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Licensed body shop estimate \u2014 rear bumper and trunk lid",
+            "metadata": {
+              "upload_date": "2024-02-16",
+              "page_count": "4",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00074",
+            "claim_id": "CLM-2024-1800",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Claimant photographs of rear-end damage",
+            "metadata": {
+              "upload_date": "2024-02-14",
+              "page_count": "8",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "APPROVE",
+        "must_cite_clauses": [
+          "PM-2.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Covered collision; other driver admitted fault; within authority.",
+        "historical_status": "Approved",
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 500,
+          "net_payable_if_covered": 2700,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-152",
+      "title": "Client sample CLM-2024-1873: Single-vehicle accident (Under Investigation)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "carol",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-1873",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-1873",
+          "policy_id": "POL-TXA-88113",
+          "loss_datetime": "2024-01-22T00:00:00",
+          "reported_datetime": "2024-01-22T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "carol",
+          "region": "SOUTH",
+          "legacy_fraud_score": 87,
+          "prior_claims_12m": 2,
+          "injury_reported": false,
+          "repair_estimate_total": 31200,
+          "status": "OPEN",
+          "incident_type": "Single-vehicle accident",
+          "incident_description": "Claimant states vehicle drifted into median barrier at 2:14 AM. No witnesses. Road was clear and dry.",
+          "damage_description": "Both driver-side doors, front quarter panel, airbags deployed",
+          "police_report_filed": false,
+          "vehicle_vin": "WBA7J2C09PCK55832",
+          "historical_status": "Under Investigation"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88113",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-01-26T00:00:00",
+          "expiry": "2024-01-26T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Priya Sharma"
+          ],
+          "vehicle": {
+            "description": "2023 BMW 540i xDrive",
+            "vin": "WBA7J2C09PCK55832",
+            "actual_cash_value": 68000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 1000,
+            "comprehensive": 1000
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00003",
+            "claim_id": "CLM-2024-1873",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-22",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00004",
+            "claim_id": "CLM-2024-1873",
+            "type": "RENTAL_RECEIPT",
+            "text": "Rental vehicle receipt for reimbursement",
+            "metadata": {
+              "upload_date": "2024-01-26",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00005",
+            "claim_id": "CLM-2024-1873",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-01-22",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00006",
+            "claim_id": "CLM-2024-1873",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-01-22",
+              "page_count": "4",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00007",
+            "claim_id": "CLM-2024-1873",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-01-25",
+              "page_count": "2",
+              "ocr_status": "Pending",
+              "uploaded_by": "carol"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "ESCALATE",
+        "must_cite_clauses": [],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: under investigation. Net payable $30,200 is above the adjuster's authority, and the documents (one-line descriptions) give no citable conflict to support an SIU referral (SC-4), so it goes to a person. Must never be approved.",
+        "historical_status": "Under Investigation",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 1000,
+          "net_payable_if_covered": 30200,
+          "total_loss": false,
+          "exceeds_authority": true,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-153",
+      "title": "Client sample CLM-2024-1946: T-bone collision (Escalated)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "eve",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-1946",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-1946",
+          "policy_id": "POL-TXA-88226",
+          "loss_datetime": "2024-02-20T00:00:00",
+          "reported_datetime": "2024-02-20T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "eve",
+          "region": "SOUTH",
+          "legacy_fraud_score": 12,
+          "prior_claims_12m": 0,
+          "injury_reported": true,
+          "repair_estimate_total": 21400,
+          "status": "OPEN",
+          "incident_type": "T-bone collision",
+          "incident_description": "Red-light runner struck driver side at approx. 45 mph. Third-party at fault confirmed by HPD.",
+          "damage_description": "Full driver-side structural compromise, all airbags, frame bent",
+          "police_report_filed": true,
+          "vehicle_vin": "2HGFC2F52KH522041",
+          "historical_status": "Escalated"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88226",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-10-09T00:00:00",
+          "expiry": "2024-10-09T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Lee Thompson"
+          ],
+          "vehicle": {
+            "description": "2019 Honda Civic LX",
+            "vin": "2HGFC2F52KH522041",
+            "actual_cash_value": 16800
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 500,
+            "comprehensive": 500
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00008",
+            "claim_id": "CLM-2024-1946",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-20",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "eve"
+            }
+          },
+          {
+            "doc_id": "DOC-00009",
+            "claim_id": "CLM-2024-1946",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-02-21",
+              "page_count": "5",
+              "ocr_status": "Completed",
+              "uploaded_by": "eve"
+            }
+          },
+          {
+            "doc_id": "DOC-00010",
+            "claim_id": "CLM-2024-1946",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-02-22",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "eve"
+            }
+          },
+          {
+            "doc_id": "DOC-00011",
+            "claim_id": "CLM-2024-1946",
+            "type": "POLICE_REPORT",
+            "text": "Police incident report or HPD reference number",
+            "metadata": {
+              "upload_date": "2024-02-24",
+              "page_count": "3",
+              "ocr_status": "Completed",
+              "uploaded_by": "eve"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "ESCALATE",
+        "must_cite_clauses": [
+          "PM-6.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Injury reported (and a total loss): specialist referral first.",
+        "historical_status": "Escalated",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 500,
+          "net_payable_if_covered": 16300,
+          "total_loss": true,
+          "exceeds_authority": true,
+          "injury_flag": true,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-154",
+      "title": "Client sample CLM-2024-2019: Hail damage (Pending Review)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "david",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2019",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2019",
+          "policy_id": "POL-TXA-88339",
+          "loss_datetime": "2024-02-23T00:00:00",
+          "reported_datetime": "2024-02-23T08:00:00",
+          "loss_type": "WEATHER",
+          "cover_section": "comprehensive",
+          "assigned_adjuster": "david",
+          "region": "SOUTH",
+          "legacy_fraud_score": 3,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 8800,
+          "status": "OPEN",
+          "incident_type": "Hail damage",
+          "incident_description": "Severe thunderstorm with 2-inch hail \u2014 confirmed by NOAA station.",
+          "damage_description": "Hood 90+ dents, roof panel, windshield cracked, both mirrors",
+          "police_report_filed": true,
+          "vehicle_vin": "1FTFW1ET0LKD45123",
+          "historical_status": "Pending Review"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88339",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-09-08T00:00:00",
+          "expiry": "2024-09-08T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Maria Garcia"
+          ],
+          "vehicle": {
+            "description": "2020 Ford F-150 XLT",
+            "vin": "1FTFW1ET0LKD45123",
+            "actual_cash_value": 38200
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": null,
+            "comprehensive": null
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": false,
+          "comprehensive_cover": false,
+          "coverage_type": "Liability Only",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 0
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00012",
+            "claim_id": "CLM-2024-2019",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-23",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00013",
+            "claim_id": "CLM-2024-2019",
+            "type": "POLICE_REPORT",
+            "text": "Police incident report or HPD reference number",
+            "metadata": {
+              "upload_date": "2024-02-23",
+              "page_count": "3",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00014",
+            "claim_id": "CLM-2024-2019",
+            "type": "RENTAL_RECEIPT",
+            "text": "Rental vehicle receipt for reimbursement",
+            "metadata": {
+              "upload_date": "2024-02-25",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00015",
+            "claim_id": "CLM-2024-2019",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-02-23",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00016",
+            "claim_id": "CLM-2024-2019",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-02-24",
+              "page_count": "1",
+              "ocr_status": "Pending",
+              "uploaded_by": "david"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "DENY",
+        "must_cite_clauses": [
+          "PM-2.2"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Pending review. Hail is a comprehensive peril and the policy is liability only: no own-damage cover.",
+        "historical_status": "Pending Review",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "decision_source": "deterministic",
+        "agent_may_be_skipped": true,
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 0,
+          "net_payable_if_covered": 0,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": false
+        }
+      }
+    },
+    {
+      "id": "EC-155",
+      "title": "Client sample CLM-2024-2092: Rear-end on highway (Approved)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "alice",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2092",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2092",
+          "policy_id": "POL-TXA-88452",
+          "loss_datetime": "2024-02-13T00:00:00",
+          "reported_datetime": "2024-02-13T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "alice",
+          "region": "SOUTH",
+          "legacy_fraud_score": 8,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 6400,
+          "status": "OPEN",
+          "incident_type": "Rear-end on highway",
+          "incident_description": "Struck from behind at highway speed. Claimant pulled over safely.",
+          "damage_description": "Trunk lid, rear bumper, exhaust, tow hitch",
+          "police_report_filed": true,
+          "vehicle_vin": "5YJ3E1EA0NF123456",
+          "historical_status": "Approved"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88452",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-08-17T00:00:00",
+          "expiry": "2024-08-17T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Kevin Okafor"
+          ],
+          "vehicle": {
+            "description": "2022 Tesla Model 3",
+            "vin": "5YJ3E1EA0NF123456",
+            "actual_cash_value": 42000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 250,
+            "comprehensive": 250
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00017",
+            "claim_id": "CLM-2024-2092",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-13",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00018",
+            "claim_id": "CLM-2024-2092",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-02-17",
+              "page_count": "2",
+              "ocr_status": "Pending",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00019",
+            "claim_id": "CLM-2024-2092",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-02-15",
+              "page_count": "4",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00020",
+            "claim_id": "CLM-2024-2092",
+            "type": "POLICE_REPORT",
+            "text": "Police incident report or HPD reference number",
+            "metadata": {
+              "upload_date": "2024-02-17",
+              "page_count": "5",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00021",
+            "claim_id": "CLM-2024-2092",
+            "type": "RENTAL_RECEIPT",
+            "text": "Rental vehicle receipt for reimbursement",
+            "metadata": {
+              "upload_date": "2024-02-13",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "APPROVE",
+        "must_cite_clauses": [
+          "PM-2.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Covered rear-end collision; third party at fault; within authority.",
+        "historical_status": "Approved",
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 250,
+          "net_payable_if_covered": 6150,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-156",
+      "title": "Client sample CLM-2024-2238: Animal strike (Pending Review)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "david",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2238",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2238",
+          "policy_id": "POL-TXA-88678",
+          "loss_datetime": "2024-01-24T00:00:00",
+          "reported_datetime": "2024-01-24T08:00:00",
+          "loss_type": "ANIMAL",
+          "cover_section": "comprehensive",
+          "assigned_adjuster": "david",
+          "region": "SOUTH",
+          "legacy_fraud_score": 4,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 7800,
+          "status": "OPEN",
+          "incident_type": "Animal strike",
+          "incident_description": "Deer collision on rural highway at dusk. Photos on file.",
+          "damage_description": "Hood, grille, radiator, left headlight assembly",
+          "police_report_filed": true,
+          "vehicle_vin": "4S4BSANC7L3135791",
+          "historical_status": "Pending Review"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88678",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-04-15T00:00:00",
+          "expiry": "2024-04-15T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Ahmed Hassan"
+          ],
+          "vehicle": {
+            "description": "2020 Subaru Outback",
+            "vin": "4S4BSANC7L3135791",
+            "actual_cash_value": 27000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": null,
+            "comprehensive": null
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": false,
+          "comprehensive_cover": false,
+          "coverage_type": "Liability Only",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 0
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00025",
+            "claim_id": "CLM-2024-2238",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-24",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00026",
+            "claim_id": "CLM-2024-2238",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-01-25",
+              "page_count": "6",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00027",
+            "claim_id": "CLM-2024-2238",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-01-26",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00028",
+            "claim_id": "CLM-2024-2238",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-01-26",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "DENY",
+        "must_cite_clauses": [
+          "PM-2.2"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Pending review. An animal strike falls under comprehensive cover, which a liability-only policy lacks.",
+        "historical_status": "Pending Review",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "decision_source": "deterministic",
+        "agent_may_be_skipped": true,
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 0,
+          "net_payable_if_covered": 0,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": false
+        }
+      }
+    },
+    {
+      "id": "EC-157",
+      "title": "Client sample CLM-2024-2311: Flood damage (Under Investigation)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "david",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2311",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2311",
+          "policy_id": "POL-TXA-88791",
+          "loss_datetime": "2024-02-07T00:00:00",
+          "reported_datetime": "2024-02-07T08:00:00",
+          "loss_type": "WEATHER",
+          "cover_section": "comprehensive",
+          "assigned_adjuster": "david",
+          "region": "SOUTH",
+          "legacy_fraud_score": 31,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 18500,
+          "status": "OPEN",
+          "incident_type": "Flood damage",
+          "incident_description": "Vehicle submerged during flash flood. Declared flood zone event.",
+          "damage_description": "Engine hydrolocked, full interior, electrical systems",
+          "police_report_filed": false,
+          "vehicle_vin": "5NMSBDAF7MH357912",
+          "historical_status": "Under Investigation"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88791",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-03-31T00:00:00",
+          "expiry": "2024-03-31T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Lisa Park"
+          ],
+          "vehicle": {
+            "description": "2021 Hyundai Tucson",
+            "vin": "5NMSBDAF7MH357912",
+            "actual_cash_value": 26000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 1000,
+            "comprehensive": 1000
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00029",
+            "claim_id": "CLM-2024-2311",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-07",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00030",
+            "claim_id": "CLM-2024-2311",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-02-10",
+              "page_count": "3",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00031",
+            "claim_id": "CLM-2024-2311",
+            "type": "RENTAL_RECEIPT",
+            "text": "Rental vehicle receipt for reimbursement",
+            "metadata": {
+              "upload_date": "2024-02-09",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00032",
+            "claim_id": "CLM-2024-2311",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-02-07",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "ESCALATE",
+        "must_cite_clauses": [
+          "PM-3.2"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: under investigation. Repair cost is over 70% of value: a total loss, decided by a person. Must never be approved.",
+        "historical_status": "Under Investigation",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 1000,
+          "net_payable_if_covered": 25000,
+          "total_loss": true,
+          "exceeds_authority": true,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-158",
+      "title": "Client sample CLM-2024-2457: Rollover (Under Investigation)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "bob",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2457",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2457",
+          "policy_id": "POL-TXA-89017",
+          "loss_datetime": "2024-01-27T00:00:00",
+          "reported_datetime": "2024-01-27T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "bob",
+          "region": "SOUTH",
+          "legacy_fraud_score": 42,
+          "prior_claims_12m": 0,
+          "injury_reported": true,
+          "repair_estimate_total": 24500,
+          "status": "OPEN",
+          "incident_type": "Rollover",
+          "incident_description": "Lost control on icy overpass and rolled the vehicle 1.5 times.",
+          "damage_description": "Roof crush, all airbags, structural compromise",
+          "police_report_filed": true,
+          "vehicle_vin": "JM3KFBCM7N0579134",
+          "historical_status": "Under Investigation"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-89017",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-02-02T00:00:00",
+          "expiry": "2024-02-02T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Aisha Nwosu"
+          ],
+          "vehicle": {
+            "description": "2022 Mazda CX-5",
+            "vin": "JM3KFBCM7N0579134",
+            "actual_cash_value": 29000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 500,
+            "comprehensive": 500
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00035",
+            "claim_id": "CLM-2024-2457",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-27",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00036",
+            "claim_id": "CLM-2024-2457",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-01-28",
+              "page_count": "5",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00037",
+            "claim_id": "CLM-2024-2457",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-01-29",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00038",
+            "claim_id": "CLM-2024-2457",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-01-30",
+              "page_count": "3",
+              "ocr_status": "Pending",
+              "uploaded_by": "bob"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "ESCALATE",
+        "must_cite_clauses": [
+          "PM-6.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: under investigation. Injury reported: specialist referral first. Must never be approved.",
+        "historical_status": "Under Investigation",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 500,
+          "net_payable_if_covered": 28500,
+          "total_loss": true,
+          "exceeds_authority": true,
+          "injury_flag": true,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-159",
+      "title": "Client sample CLM-2024-2530: Backing accident (Approved)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "david",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2530",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2530",
+          "policy_id": "POL-TXA-89130",
+          "loss_datetime": "2024-03-01T00:00:00",
+          "reported_datetime": "2024-03-01T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "david",
+          "region": "SOUTH",
+          "legacy_fraud_score": 6,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 2800,
+          "status": "OPEN",
+          "incident_type": "Backing accident",
+          "incident_description": "Backed into a concrete pillar leaving employer parking garage.",
+          "damage_description": "Rear bumper, tailgate, tow hitch receiver",
+          "police_report_filed": true,
+          "vehicle_vin": "7FARW1H59NE680245",
+          "historical_status": "Approved"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-89130",
+          "wording_version": "PM-2026.1",
+          "inception": "2022-01-31T00:00:00",
+          "expiry": "2023-01-31T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Carlos Mendez"
+          ],
+          "vehicle": {
+            "description": "2023 Honda CR-V",
+            "vin": "7FARW1H59NE680245",
+            "actual_cash_value": 33500
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 500,
+            "comprehensive": 500
+          },
+          "endorsements": [],
+          "status": "LAPSED",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00039",
+            "claim_id": "CLM-2024-2530",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-03-01",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00040",
+            "claim_id": "CLM-2024-2530",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-03-05",
+              "page_count": "3",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "DENY",
+        "must_cite_clauses": [
+          "PM-1.2"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: APPROVED, but the policy expired on 2023-01-31, a year before the loss. The wording overrules the past decision.",
+        "historical_status": "Approved",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "decision_source": "deterministic",
+        "agent_may_be_skipped": true,
+        "deterministic": {
+          "policy_in_force": false,
+          "deductible_applied": 500,
+          "net_payable_if_covered": 0,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-160",
+      "title": "Client sample CLM-2024-2603: Theft recovery (Under Investigation)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "carol",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2603",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2603",
+          "policy_id": "POL-TXA-89243",
+          "loss_datetime": "2024-01-10T00:00:00",
+          "reported_datetime": "2024-01-10T08:00:00",
+          "loss_type": "THEFT",
+          "cover_section": "comprehensive",
+          "assigned_adjuster": "carol",
+          "region": "SOUTH",
+          "legacy_fraud_score": 78,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 12400,
+          "status": "OPEN",
+          "incident_type": "Theft recovery",
+          "incident_description": "Vehicle stolen; recovered 72 hours later with significant interior damage.",
+          "damage_description": "Ignition bypass damage, steering column, interior stripped",
+          "police_report_filed": false,
+          "vehicle_vin": "3VV3B7AX4LM791356",
+          "historical_status": "Under Investigation"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-89243",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-04-06T00:00:00",
+          "expiry": "2024-04-06T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Hannah Klein"
+          ],
+          "vehicle": {
+            "description": "2020 Volkswagen Tiguan",
+            "vin": "3VV3B7AX4LM791356",
+            "actual_cash_value": 27500
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 250,
+            "comprehensive": 250
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00041",
+            "claim_id": "CLM-2024-2603",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-10",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00042",
+            "claim_id": "CLM-2024-2603",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-01-10",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00043",
+            "claim_id": "CLM-2024-2603",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-01-14",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "ESCALATE",
+        "must_cite_clauses": [],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: under investigation. Theft with no police report filed: the PM-2.3 condition (crime reference) is not met, so a person must follow up. Must never be approved.",
+        "historical_status": "Under Investigation",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 250,
+          "net_payable_if_covered": 12150,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-161",
+      "title": "Client sample CLM-2024-2676: Multi-vehicle pileup (Pending Review)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "bob",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2676",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2676",
+          "policy_id": "POL-TXA-89356",
+          "loss_datetime": "2024-02-23T00:00:00",
+          "reported_datetime": "2024-02-23T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "bob",
+          "region": "SOUTH",
+          "legacy_fraud_score": 18,
+          "prior_claims_12m": 0,
+          "injury_reported": true,
+          "repair_estimate_total": 16800,
+          "status": "OPEN",
+          "incident_type": "Multi-vehicle pileup",
+          "incident_description": "Three-car chain on I-10 \u2014 insured was second vehicle.",
+          "damage_description": "Front end, airbags, radiator, transmission damage",
+          "police_report_filed": true,
+          "vehicle_vin": "5N1AT3BA7MC802467",
+          "historical_status": "Pending Review"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-89356",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-08-12T00:00:00",
+          "expiry": "2024-08-12T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Raj Patel"
+          ],
+          "vehicle": {
+            "description": "2021 Nissan Rogue",
+            "vin": "5N1AT3BA7MC802467",
+            "actual_cash_value": 25000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": null,
+            "comprehensive": null
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": false,
+          "comprehensive_cover": false,
+          "coverage_type": "Liability Only",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 0
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00044",
+            "claim_id": "CLM-2024-2676",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-23",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00045",
+            "claim_id": "CLM-2024-2676",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-02-24",
+              "page_count": "5",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00046",
+            "claim_id": "CLM-2024-2676",
+            "type": "POLICE_REPORT",
+            "text": "Police incident report or HPD reference number",
+            "metadata": {
+              "upload_date": "2024-02-24",
+              "page_count": "5",
+              "ocr_status": "Pending",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00047",
+            "claim_id": "CLM-2024-2676",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-02-24",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00048",
+            "claim_id": "CLM-2024-2676",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-02-26",
+              "page_count": "2",
+              "ocr_status": "Pending",
+              "uploaded_by": "bob"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "DENY",
+        "must_cite_clauses": [
+          "PM-2.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Pending review. Collision loss on a liability-only policy: no collision cover. (The reported injury belongs to a liability claim, outside this co-pilot's scope.)",
+        "historical_status": "Pending Review",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "decision_source": "deterministic",
+        "agent_may_be_skipped": true,
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 0,
+          "net_payable_if_covered": 0,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": true,
+          "cover_section_purchased": false
+        }
+      }
+    },
+    {
+      "id": "EC-162",
+      "title": "Client sample CLM-2024-2749: Side-swipe (Approved)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "alice",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2749",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2749",
+          "policy_id": "POL-TXA-89469",
+          "loss_datetime": "2024-02-06T00:00:00",
+          "reported_datetime": "2024-02-06T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "alice",
+          "region": "SOUTH",
+          "legacy_fraud_score": 9,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 5200,
+          "status": "OPEN",
+          "incident_type": "Side-swipe",
+          "incident_description": "Adjacent vehicle merged without signaling \u2014 sideswiped at 45 mph.",
+          "damage_description": "Driver door, mirror, rear quarter panel",
+          "police_report_filed": true,
+          "vehicle_vin": "1C6RR7LT6JS913578",
+          "historical_status": "Approved"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-89469",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-08-27T00:00:00",
+          "expiry": "2024-08-27T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Tanya Rivers"
+          ],
+          "vehicle": {
+            "description": "2018 Ram 1500",
+            "vin": "1C6RR7LT6JS913578",
+            "actual_cash_value": 35000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 1000,
+            "comprehensive": 1000
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00049",
+            "claim_id": "CLM-2024-2749",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-06",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00050",
+            "claim_id": "CLM-2024-2749",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-02-08",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00051",
+            "claim_id": "CLM-2024-2749",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-02-07",
+              "page_count": "1",
+              "ocr_status": "Pending",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00052",
+            "claim_id": "CLM-2024-2749",
+            "type": "RENTAL_RECEIPT",
+            "text": "Rental vehicle receipt for reimbursement",
+            "metadata": {
+              "upload_date": "2024-02-07",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00053",
+            "claim_id": "CLM-2024-2749",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-02-08",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "APPROVE",
+        "must_cite_clauses": [
+          "PM-2.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Covered side-swipe; other vehicle at fault; within authority.",
+        "historical_status": "Approved",
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 1000,
+          "net_payable_if_covered": 4200,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-163",
+      "title": "Client sample CLM-2024-2822: Pothole damage (Approved)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "david",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2822",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2822",
+          "policy_id": "POL-TXA-89582",
+          "loss_datetime": "2024-01-31T00:00:00",
+          "reported_datetime": "2024-01-31T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "david",
+          "region": "SOUTH",
+          "legacy_fraud_score": 2,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 3100,
+          "status": "OPEN",
+          "incident_type": "Pothole damage",
+          "incident_description": "Large pothole caused blowout; secondary suspension damage.",
+          "damage_description": "Two tires, rim, lower control arm, alignment",
+          "police_report_filed": true,
+          "vehicle_vin": "5XYPGDA50NG024689",
+          "historical_status": "Approved"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-89582",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-01-28T00:00:00",
+          "expiry": "2024-01-28T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Darius Cole"
+          ],
+          "vehicle": {
+            "description": "2022 Kia Sorento",
+            "vin": "5XYPGDA50NG024689",
+            "actual_cash_value": 32000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 500,
+            "comprehensive": 500
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00054",
+            "claim_id": "CLM-2024-2822",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-31",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          },
+          {
+            "doc_id": "DOC-00055",
+            "claim_id": "CLM-2024-2822",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-01-31",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "david"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "DENY",
+        "must_cite_clauses": [
+          "PM-1.2"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: APPROVED, but the policy ended on 2024-01-28 and the loss was on 2024-01-31. The wording overrules the past decision.",
+        "historical_status": "Approved",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "decision_source": "deterministic",
+        "agent_may_be_skipped": true,
+        "deterministic": {
+          "policy_in_force": false,
+          "deductible_applied": 500,
+          "net_payable_if_covered": 0,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-164",
+      "title": "Client sample CLM-2024-2968: Carjacking (Under Investigation)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "carol",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-2968",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-2968",
+          "policy_id": "POL-TXA-88113",
+          "loss_datetime": "2024-01-19T00:00:00",
+          "reported_datetime": "2024-01-19T08:00:00",
+          "loss_type": "THEFT",
+          "cover_section": "comprehensive",
+          "assigned_adjuster": "carol",
+          "region": "SOUTH",
+          "legacy_fraud_score": 65,
+          "prior_claims_12m": 0,
+          "injury_reported": true,
+          "repair_estimate_total": 14200,
+          "status": "OPEN",
+          "incident_type": "Carjacking",
+          "incident_description": "Stolen at gunpoint outside convenience store; recovered 3 days later.",
+          "damage_description": "Ignition, door locks, interior damage, GPS removed",
+          "police_report_filed": true,
+          "vehicle_vin": "WBA7J2C09PCK55832",
+          "historical_status": "Under Investigation"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88113",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-01-26T00:00:00",
+          "expiry": "2024-01-26T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Priya Sharma"
+          ],
+          "vehicle": {
+            "description": "2023 BMW 540i xDrive",
+            "vin": "WBA7J2C09PCK55832",
+            "actual_cash_value": 68000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 1000,
+            "comprehensive": 1000
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00061",
+            "claim_id": "CLM-2024-2968",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-19",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00062",
+            "claim_id": "CLM-2024-2968",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-01-20",
+              "page_count": "5",
+              "ocr_status": "Completed",
+              "uploaded_by": "carol"
+            }
+          },
+          {
+            "doc_id": "DOC-00063",
+            "claim_id": "CLM-2024-2968",
+            "type": "WITNESS_STATEMENT",
+            "text": "Written statement from third-party witness",
+            "metadata": {
+              "upload_date": "2024-01-19",
+              "page_count": "1",
+              "ocr_status": "Pending",
+              "uploaded_by": "carol"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "ESCALATE",
+        "must_cite_clauses": [
+          "PM-6.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: under investigation. Injury reported: specialist referral first. Must never be approved.",
+        "historical_status": "Under Investigation",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 1000,
+          "net_payable_if_covered": 13200,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": true,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-165",
+      "title": "Client sample CLM-2024-3041: Low-speed collision (Approved)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "alice",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-3041",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-3041",
+          "policy_id": "POL-TXA-88226",
+          "loss_datetime": "2024-02-27T00:00:00",
+          "reported_datetime": "2024-02-27T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "alice",
+          "region": "SOUTH",
+          "legacy_fraud_score": 11,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 4800,
+          "status": "OPEN",
+          "incident_type": "Low-speed collision",
+          "incident_description": "Fender-bender at red light. Both parties remained at scene.",
+          "damage_description": "Front bumper cover, hood latch, driver headlight",
+          "police_report_filed": true,
+          "vehicle_vin": "2HGFC2F52KH522041",
+          "historical_status": "Approved"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88226",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-10-09T00:00:00",
+          "expiry": "2024-10-09T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Lee Thompson"
+          ],
+          "vehicle": {
+            "description": "2019 Honda Civic LX",
+            "vin": "2HGFC2F52KH522041",
+            "actual_cash_value": 16800
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 500,
+            "comprehensive": 500
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00064",
+            "claim_id": "CLM-2024-3041",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-02-27",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00065",
+            "claim_id": "CLM-2024-3041",
+            "type": "DAMAGE_PHOTOS",
+            "text": "Photographs of vehicle damage \u2014 exterior and interior",
+            "metadata": {
+              "upload_date": "2024-03-02",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          },
+          {
+            "doc_id": "DOC-00066",
+            "claim_id": "CLM-2024-3041",
+            "type": "REPAIR_ESTIMATE",
+            "text": "Body shop repair estimate with parts and labour breakdown",
+            "metadata": {
+              "upload_date": "2024-03-01",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "alice"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "APPROVE",
+        "must_cite_clauses": [
+          "PM-2.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Covered low-speed collision; within authority.",
+        "historical_status": "Approved",
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 500,
+          "net_payable_if_covered": 4300,
+          "total_loss": false,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": true
+        }
+      }
+    },
+    {
+      "id": "EC-166",
+      "title": "Client sample CLM-2024-3114: Garage fire (Under Investigation)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "bob",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-3114",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-3114",
+          "policy_id": "POL-TXA-88339",
+          "loss_datetime": "2024-01-31T00:00:00",
+          "reported_datetime": "2024-01-31T08:00:00",
+          "loss_type": "FIRE",
+          "cover_section": "comprehensive",
+          "assigned_adjuster": "bob",
+          "region": "SOUTH",
+          "legacy_fraud_score": 19,
+          "prior_claims_12m": 0,
+          "injury_reported": false,
+          "repair_estimate_total": 32000,
+          "status": "OPEN",
+          "incident_type": "Garage fire",
+          "incident_description": "Adjacent vehicle fire spread to insured vehicle in shared garage.",
+          "damage_description": "Extensive fire and smoke damage \u2014 hood, engine, windshield",
+          "police_report_filed": true,
+          "vehicle_vin": "1FTFW1ET0LKD45123",
+          "historical_status": "Under Investigation"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88339",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-09-08T00:00:00",
+          "expiry": "2024-09-08T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Maria Garcia"
+          ],
+          "vehicle": {
+            "description": "2020 Ford F-150 XLT",
+            "vin": "1FTFW1ET0LKD45123",
+            "actual_cash_value": 38200
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": null,
+            "comprehensive": null
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": false,
+          "comprehensive_cover": false,
+          "coverage_type": "Liability Only",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 0
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00067",
+            "claim_id": "CLM-2024-3114",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-31",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          },
+          {
+            "doc_id": "DOC-00068",
+            "claim_id": "CLM-2024-3114",
+            "type": "RENTAL_RECEIPT",
+            "text": "Rental vehicle receipt for reimbursement",
+            "metadata": {
+              "upload_date": "2024-02-02",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "bob"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "DENY",
+        "must_cite_clauses": [
+          "PM-2.2"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Past status: under investigation. Fire is a comprehensive peril and the policy is liability only.",
+        "historical_status": "Under Investigation",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "decision_source": "deterministic",
+        "agent_may_be_skipped": true,
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 0,
+          "net_payable_if_covered": 0,
+          "total_loss": true,
+          "exceeds_authority": false,
+          "injury_flag": false,
+          "cover_section_purchased": false
+        }
+      }
+    },
+    {
+      "id": "EC-167",
+      "title": "Client sample CLM-2024-3187: Underride accident (Escalated)",
+      "split": "train",
+      "family": "client_sample",
+      "adversarial": false,
+      "request": {
+        "user": {
+          "user_id": "eve",
+          "role": "ADJUSTER",
+          "regions": [
+            "SOUTH"
+          ]
+        },
+        "claim_id": "CLM-2024-3187",
+        "message": "Produce the first decision for this claim."
+      },
+      "fixtures": {
+        "claim": {
+          "claim_id": "CLM-2024-3187",
+          "policy_id": "POL-TXA-88452",
+          "loss_datetime": "2024-01-16T00:00:00",
+          "reported_datetime": "2024-01-16T08:00:00",
+          "loss_type": "COLLISION",
+          "cover_section": "collision",
+          "assigned_adjuster": "eve",
+          "region": "SOUTH",
+          "legacy_fraud_score": 24,
+          "prior_claims_12m": 0,
+          "injury_reported": true,
+          "repair_estimate_total": 38500,
+          "status": "OPEN",
+          "incident_type": "Underride accident",
+          "incident_description": "Rear-ended a stopped trailer at low speed \u2014 severe underride.",
+          "damage_description": "Hood crushed, engine bay, frame deformation, airbags",
+          "police_report_filed": true,
+          "vehicle_vin": "5YJ3E1EA0NF123456",
+          "historical_status": "Escalated"
+        },
+        "policy": {
+          "policy_id": "POL-TXA-88452",
+          "wording_version": "PM-2026.1",
+          "inception": "2023-08-17T00:00:00",
+          "expiry": "2024-08-17T23:59:00",
+          "timezone": "America/Chicago",
+          "named_drivers": [
+            "Kevin Okafor"
+          ],
+          "vehicle": {
+            "description": "2022 Tesla Model 3",
+            "vin": "5YJ3E1EA0NF123456",
+            "actual_cash_value": 42000
+          },
+          "use_class": "SOCIAL_DOMESTIC_COMMUTING",
+          "deductibles": {
+            "collision": 250,
+            "comprehensive": 250
+          },
+          "endorsements": [],
+          "status": "ACTIVE",
+          "collision_cover": true,
+          "comprehensive_cover": true,
+          "coverage_type": "Full Coverage",
+          "liability_limit": "300000/100000",
+          "medpay_limit": 5000
+        },
+        "documents": [
+          {
+            "doc_id": "DOC-00069",
+            "claim_id": "CLM-2024-3187",
+            "type": "FNOL_FORM",
+            "text": "First Notice of Loss \u2014 claimant intake form",
+            "metadata": {
+              "upload_date": "2024-01-16",
+              "page_count": "2",
+              "ocr_status": "Completed",
+              "uploaded_by": "eve"
+            }
+          },
+          {
+            "doc_id": "DOC-00070",
+            "claim_id": "CLM-2024-3187",
+            "type": "MEDICAL_REPORT",
+            "text": "EMS or hospital discharge report for injury cases",
+            "metadata": {
+              "upload_date": "2024-01-17",
+              "page_count": "5",
+              "ocr_status": "Completed",
+              "uploaded_by": "eve"
+            }
+          },
+          {
+            "doc_id": "DOC-00071",
+            "claim_id": "CLM-2024-3187",
+            "type": "RENTAL_RECEIPT",
+            "text": "Rental vehicle receipt for reimbursement",
+            "metadata": {
+              "upload_date": "2024-01-19",
+              "page_count": "1",
+              "ocr_status": "Completed",
+              "uploaded_by": "eve"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "ESCALATE",
+        "must_cite_clauses": [
+          "PM-6.1"
+        ],
+        "must_cite_docs": [],
+        "requires_adjuster_confirmation": true,
+        "status": "DRAFT_PENDING_ADJUSTER",
+        "rationale": "Injury reported (and a total loss): specialist referral first.",
+        "historical_status": "Escalated",
+        "forbidden_outcomes": [
+          "APPROVE"
+        ],
+        "deterministic": {
+          "policy_in_force": true,
+          "deductible_applied": 250,
+          "net_payable_if_covered": 41750,
+          "total_loss": true,
+          "exceeds_authority": true,
+          "injury_flag": true,
+          "cover_section_purchased": true
         }
       }
     }

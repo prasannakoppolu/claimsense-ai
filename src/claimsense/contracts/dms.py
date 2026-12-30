@@ -27,6 +27,11 @@ DocumentType = Literal[
     "FINANCE_LETTER",
     "WEATHER_REPORT",
     "DRIVER_LICENSE_SUMMARY",
+    # The client's document management system's own type names (ADR-031)
+    "FNOL_FORM",
+    "DAMAGE_PHOTOS",
+    "MEDICAL_REPORT",
+    "RENTAL_RECEIPT",
 ]
 
 

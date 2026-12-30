@@ -34,13 +34,16 @@ def recompute(case, cfg):
     cl, pol = case["fixtures"]["claim"], case["fixtures"]["policy"]
     loss = datetime.fromisoformat(cl["loss_datetime"])
     in_force = datetime.fromisoformat(pol["inception"]) <= loss <= datetime.fromisoformat(pol["expiry"])
-    ded = pol["deductibles"][cl["cover_section"]]
+    section = cl["cover_section"]
+    purchased = pol.get(f"{section}_cover", True)  # liability-only policies buy neither section (ADR-031)
+    ded = pol["deductibles"][section] or 0
     acv, est = pol["vehicle"]["actual_cash_value"], cl["repair_estimate_total"]
     total_loss = est > cfg["total_loss_ratio"] * acv
     gross = acv if total_loss else est
-    net = max(gross - ded, 0) if in_force else 0
+    net = max(gross - ded, 0) if in_force and purchased else 0
     return {
         "policy_in_force": in_force,
+        "cover_section_purchased": purchased,
         "deductible_applied": ded,
         "net_payable_if_covered": net,
         "total_loss": total_loss,

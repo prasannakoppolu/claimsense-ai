@@ -88,6 +88,11 @@
           "title": "Policy In Force",
           "type": "boolean"
         },
+        "cover_section_purchased": {
+          "default": true,
+          "title": "Cover Section Purchased",
+          "type": "boolean"
+        },
         "deductible_applied": {
           "anyOf": [
             {
@@ -306,7 +311,7 @@
   "additionalProperties": false,
   "properties": {
     "claim_id": {
-      "pattern": "^CLM-\\d{4}$",
+      "pattern": "^CLM-\\d{4}(?:-\\d{4})?$",
       "title": "Claim Id",
       "type": "string"
     },
@@ -316,7 +321,7 @@
       "type": "string"
     },
     "requested_by": {
-      "pattern": "^(ADJ|SUP)-\\d{3}$",
+      "pattern": "^(?:(?:ADJ|SUP|AUD)-\\d{3}|[a-z][a-z0-9._-]{1,31})$",
       "title": "Requested By",
       "type": "string"
     },

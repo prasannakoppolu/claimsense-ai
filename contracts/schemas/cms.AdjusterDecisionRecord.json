@@ -7,7 +7,7 @@
       "type": "string"
     },
     "claim_id": {
-      "pattern": "^CLM-\\d{4}$",
+      "pattern": "^CLM-\\d{4}(?:-\\d{4})?$",
       "title": "Claim Id",
       "type": "string"
     },

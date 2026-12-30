@@ -40,6 +40,7 @@ class ComposerInput:
     fraud_consistency: VerifiedJudgment | None
     specialist_referral: VerifiedJudgment | None
     agent_failures: list[str]
+    cover_section: str | None = None  # which section the loss falls under, for the no-cover rule's citation
 
     def verification_problems(self) -> list[str]:
         return [
@@ -57,6 +58,23 @@ def policy_not_in_force(x: ComposerInput) -> Composition | None:
     if not x.facts.policy_in_force:
         return Composition(
             "DENY", "deterministic", "policy not in force on the loss date (PM-1.2)", rule_clause_ids=("PM-1.2",)
+        )
+    return None
+
+
+SECTION_CLAUSE = {"collision": "PM-2.1", "comprehensive": "PM-2.2"}
+
+
+def cover_section_not_purchased(x: ComposerInput) -> Composition | None:
+    """Liability-only policies, or a section left off the schedule: nothing to pay under it (ADR-031)."""
+    if not x.facts.cover_section_purchased:
+        section = x.cover_section or "collision"
+        clause = SECTION_CLAUSE.get(section, "PM-2.1")
+        return Composition(
+            "DENY",
+            "deterministic",
+            f"{section} cover is not on the policy schedule ({clause})",
+            rule_clause_ids=(clause,),
         )
     return None
 
@@ -162,10 +180,12 @@ def coverage_decides(x: ComposerInput) -> Composition | None:
     return None
 
 
-RULE_CLAUSE_IDS = frozenset({"PM-1.2", "PM-3.2", "PM-5.2", "PM-6.1"})  # checked against the corpus in tests
+# Clauses the rules themselves rest on; checked against the corpus in tests.
+RULE_CLAUSE_IDS = frozenset({"PM-1.2", "PM-2.1", "PM-2.2", "PM-3.2", "PM-5.2", "PM-6.1"})
 
 PRECEDENCE: tuple[Rule, ...] = (
     policy_not_in_force,
+    cover_section_not_purchased,
     instructions_embedded_in_documents,
     judgments_unavailable_or_unverified,
     narrative_inconsistent,

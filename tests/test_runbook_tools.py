@@ -76,3 +76,14 @@ def test_invalid_file_is_refused(tmp_path):
     bad.write_text(bad.read_text().replace('"clause_id": "PM-2.1"', '"clause_id": "not an id"'))
     problems, _ = check(bad)
     assert problems and "not a valid wording export" in problems[0]
+
+
+def test_add_user_accepts_directory_user_names(users_file):
+    add_user(users_file, "heidi", "ADJUSTER", ["SOUTH"])
+    assert {"user_id": "heidi", "role": "ADJUSTER", "regions": ["SOUTH"]} in json.loads(users_file.read_text())
+
+
+@pytest.mark.parametrize("user_id", ["Heidi", "h", "heidi smith", "ADJ-12"])
+def test_add_user_refuses_malformed_user_names(users_file, user_id):
+    with pytest.raises(ValueError, match="must look like"):
+        add_user(users_file, user_id, "ADJUSTER", ["SOUTH"])

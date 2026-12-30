@@ -16,13 +16,14 @@ UseClass = Literal["SOCIAL_DOMESTIC_COMMUTING", "BUSINESS"]
 
 class Vehicle(Contract):
     description: Annotated[str, StringConstraints(max_length=80)]
-    vin: Annotated[str, StringConstraints(pattern=r"^SYN[A-Z0-9]{14}$")]  # synthetic VINs only
+    # Generated VINs start SYN; the client sample's made-up VINs use the standard 17-character format.
+    vin: Annotated[str, StringConstraints(pattern=r"^(?:SYN[A-Z0-9]{14}|[A-HJ-NPR-Z0-9]{17})$")]
     actual_cash_value: Money
 
 
 class Deductibles(Contract):
-    collision: Money
-    comprehensive: Money
+    collision: Money | None  # None when the section is not purchased (liability-only policies)
+    comprehensive: Money | None
 
 
 class Policy(Contract):
@@ -37,6 +38,12 @@ class Policy(Contract):
     deductibles: Deductibles
     endorsements: list[Endorsement]
     status: Literal["ACTIVE", "LAPSED", "CANCELLED"] = "ACTIVE"
+    # Sections of cover bought (ADR-031). A liability-only policy has neither: no own-damage cover.
+    collision_cover: bool = True
+    comprehensive_cover: bool = True
+    coverage_type: Annotated[str, StringConstraints(max_length=40)] | None = None  # e.g. "Liability Only"
+    liability_limit: Annotated[str, StringConstraints(max_length=40)] | None = None  # e.g. "300000/100000"
+    medpay_limit: Money | None = None
     synthetic: Literal[True] = True
 
     @model_validator(mode="after")
@@ -44,6 +51,16 @@ class Policy(Contract):
         if self.expiry <= self.inception:
             raise ValueError("expiry must be after inception")
         return self
+
+    @model_validator(mode="after")
+    def deductible_for_each_section_bought(self):
+        for section in ("collision", "comprehensive"):
+            if getattr(self, f"{section}_cover") and getattr(self.deductibles, section) is None:
+                raise ValueError(f"{section} cover is bought but has no deductible")
+        return self
+
+    def covers(self, section: str) -> bool:
+        return bool(getattr(self, f"{section}_cover"))
 
 
 class Clause(Contract):

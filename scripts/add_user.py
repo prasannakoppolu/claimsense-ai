@@ -8,6 +8,8 @@ the equivalent commands are in docs/runbook.md §1.
 
 Usage:
     python scripts/add_user.py --user-id ADJ-404 --role ADJUSTER --regions CENTRAL [--mint-token]
+    python scripts/add_user.py --users-file data/client_sample/users.json \
+        --user-id heidi --role ADJUSTER --regions SOUTH
 """
 
 import argparse
@@ -22,17 +24,21 @@ sys.path.insert(0, str(ROOT / "src"))
 from claimsense.config import Settings  # noqa: E402
 from claimsense.security.tokens import ROLES, mint_user_token  # noqa: E402
 
-USER_ID = re.compile(r"^(ADJ|SUP|AUD)-\d{3}$")
+CODED_ID = re.compile(r"^(ADJ|SUP|AUD)-\d{3}$")  # generated dataset (data/synthetic)
+USER_NAME = re.compile(r"^[a-z][a-z0-9._-]{1,31}$")  # directory user names, e.g. the client sample's "alice" (ADR-031)
 PREFIX_FOR_ROLE = {"ADJUSTER": "ADJ", "SUPERVISOR": "SUP", "AUDITOR": "AUD"}
 REGIONS = {"CENTRAL", "NORTH", "SOUTH"}
 
 
 def add_user(users_file: Path, user_id: str, role: str, regions: list[str]) -> dict:
-    if not USER_ID.match(user_id):
-        raise ValueError(f"user ID {user_id!r} must look like ADJ-123, SUP-123 or AUD-123")
+    coded = bool(CODED_ID.match(user_id))
+    if not coded and not USER_NAME.match(user_id):
+        raise ValueError(
+            f"user ID {user_id!r} must look like ADJ-123, SUP-123 or AUD-123, or be a lower-case user name like alice"
+        )
     if role not in ROLES:
         raise ValueError(f"role must be one of {sorted(ROLES)}")
-    if not user_id.startswith(PREFIX_FOR_ROLE[role]):
+    if coded and not user_id.startswith(PREFIX_FOR_ROLE[role]):
         raise ValueError(f"a {role} ID must start with {PREFIX_FOR_ROLE[role]}-")
     unknown = set(regions) - REGIONS
     if unknown:

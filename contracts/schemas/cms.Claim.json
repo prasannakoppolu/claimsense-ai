@@ -2,12 +2,12 @@
   "additionalProperties": false,
   "properties": {
     "claim_id": {
-      "pattern": "^CLM-\\d{4}$",
+      "pattern": "^CLM-\\d{4}(?:-\\d{4})?$",
       "title": "Claim Id",
       "type": "string"
     },
     "policy_id": {
-      "pattern": "^POL-\\d{5}$",
+      "pattern": "^POL-(?:\\d{5}|[A-Z]{3}-\\d{5})$",
       "title": "Policy Id",
       "type": "string"
     },
@@ -29,7 +29,8 @@
         "WEATHER",
         "MECHANICAL",
         "VANDALISM",
-        "FIRE"
+        "FIRE",
+        "ANIMAL"
       ],
       "title": "Loss Type",
       "type": "string"
@@ -43,12 +44,20 @@
       "type": "string"
     },
     "location": {
-      "maxLength": 120,
-      "title": "Location",
-      "type": "string"
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Location"
     },
     "assigned_adjuster": {
-      "pattern": "^(ADJ|SUP)-\\d{3}$",
+      "pattern": "^(?:(?:ADJ|SUP|AUD)-\\d{3}|[a-z][a-z0-9._-]{1,31})$",
       "title": "Assigned Adjuster",
       "type": "string"
     },
@@ -68,9 +77,30 @@
       "type": "integer"
     },
     "prior_claims_36m": {
-      "minimum": 0,
-      "title": "Prior Claims 36M",
-      "type": "integer"
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prior Claims 36M"
+    },
+    "prior_claims_12m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prior Claims 12M"
     },
     "injury_reported": {
       "title": "Injury Reported",
@@ -100,6 +130,83 @@
       "title": "Status",
       "type": "string"
     },
+    "incident_type": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Incident Type"
+    },
+    "incident_description": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Incident Description"
+    },
+    "damage_description": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Damage Description"
+    },
+    "police_report_filed": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Police Report Filed"
+    },
+    "vehicle_vin": {
+      "anyOf": [
+        {
+          "maxLength": 17,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vehicle Vin"
+    },
+    "historical_status": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Historical Status"
+    },
     "synthetic": {
       "const": true,
       "default": true,
@@ -114,11 +221,9 @@
     "reported_datetime",
     "loss_type",
     "cover_section",
-    "location",
     "assigned_adjuster",
     "region",
     "legacy_fraud_score",
-    "prior_claims_36m",
     "injury_reported",
     "repair_estimate_total"
   ],

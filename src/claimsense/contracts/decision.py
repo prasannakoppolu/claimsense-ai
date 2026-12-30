@@ -61,6 +61,7 @@ class SpecialistReferralJudgment(StrictAgentOutput):
 class DeterministicFacts(Contract):
     source: Literal["deterministic"] = "deterministic"
     policy_in_force: bool
+    cover_section_purchased: bool = True  # the claim's section of cover is on the policy (ADR-031)
     deductible_applied: Money
     net_payable_if_covered: Money
     total_loss: bool

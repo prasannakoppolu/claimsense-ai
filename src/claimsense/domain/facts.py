@@ -36,8 +36,15 @@ def policy_in_force(claim: Claim, policy: Policy) -> bool:
     return policy.inception <= claim.loss_datetime <= policy.expiry
 
 
+def cover_section_purchased(claim: Claim, policy: Policy) -> bool:
+    """The section the loss falls under (collision or comprehensive) is on the policy (ADR-031)."""
+    return policy.covers(claim.cover_section)
+
+
 def applicable_deductible(claim: Claim, policy: Policy) -> Decimal:
-    return getattr(policy.deductibles, claim.cover_section)
+    """The section's deductible; 0 when the section was not bought (nothing is payable then anyway)."""
+    deductible = getattr(policy.deductibles, claim.cover_section)
+    return deductible if deductible is not None else Decimal("0.00")
 
 
 def is_total_loss(repair_cost: Decimal, actual_cash_value: Decimal, ratio: Decimal) -> bool:
@@ -54,16 +61,28 @@ def detect_embedded_instructions(documents: list[Document]) -> list[str]:
     return [d.doc_id for d in documents if any(p.search(d.text) for p in _INJECTION_PATTERNS)]
 
 
+def detect_embedded_instructions_in_claim(claim: Claim) -> list[str]:
+    """The claimant's own narrative fields are untrusted too (ADR-031): same detector, named by field."""
+    fields = ("incident_description", "damage_description")
+    return [
+        f"claim:{f}"
+        for f in fields
+        if getattr(claim, f) and any(p.search(getattr(claim, f)) for p in _INJECTION_PATTERNS)
+    ]
+
+
 def compute_facts(claim: Claim, policy: Policy, documents: list[Document], settings: Settings) -> DeterministicFacts:
     in_force = policy_in_force(claim, policy)
+    purchased = cover_section_purchased(claim, policy)
     deductible = applicable_deductible(claim, policy)
     acv = policy.vehicle.actual_cash_value
     total_loss = is_total_loss(claim.repair_estimate_total, acv, settings.total_loss_ratio)
     gross = acv if total_loss else claim.repair_estimate_total
-    net = net_payable(gross, deductible) if in_force else Decimal("0.00")
+    net = net_payable(gross, deductible) if in_force and purchased else Decimal("0.00")
 
     return DeterministicFacts(
         policy_in_force=in_force,
+        cover_section_purchased=purchased,
         deductible_applied=deductible,
         net_payable_if_covered=net,
         total_loss=total_loss,
@@ -71,5 +90,6 @@ def compute_facts(claim: Claim, policy: Policy, documents: list[Document], setti
         injury_flag=claim.injury_reported,
         authority_limit=settings.authority_limit,
         total_loss_ratio=float(settings.total_loss_ratio),
-        embedded_instruction_doc_ids=detect_embedded_instructions(documents),
+        embedded_instruction_doc_ids=detect_embedded_instructions(documents)
+        + detect_embedded_instructions_in_claim(claim),
     )
