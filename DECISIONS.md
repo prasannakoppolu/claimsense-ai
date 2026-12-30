@@ -395,3 +395,42 @@ The boundary verifies both tokens and re-checks entitlement for the actual user.
 **Alternatives considered.**
 - *Roll back by reverting the commit and rebuilding.* Dropped: slower, and the rebuilt image is not the one that was tested.
 - *Blue/green on day one.* Deferred to the AWS deployment (ALB target groups).
+
+---
+
+## ADR-030 — A demo console over the running stack, with development sign-in, kept out of the services
+**Date:** 2026-12-29 · **Status:** Accepted
+
+**Decision.** A separate small web app (`src/claimsense/demo_ui`, `make ui`, compose profile `demo`) serves one page and forwards its calls to the real co-pilot API and data access boundary. The presenter picks a persona from the dataset's `users.json`; the console mints a five-minute development user token for it server-side, so the token never reaches the browser. It forwards only the four API routes the page needs. It reads the claim file through the boundary under the persona's RBAC, and reads metrics with the scrape token. It refuses to start when the JWT secret isn't the development default, unless `CLAIMSENSE_DEMO_UI=1` is set; it binds to 127.0.0.1 by default. The page is static HTML, CSS and JavaScript with no build step and no CDN, so it works offline in a meeting room, and it escapes all service text.
+
+**Reason.** The team needs to see the system, not a terminal transcript: refusals, citations, code rules and the audit trail are the points that matter. Building the UI on the real services means the demo can't drift from what the system does. Keeping it outside the API keeps the production surface unchanged: the API's route-coverage tests still pass untouched, and there is no sign-in shortcut in any deployed service.
+
+**Alternatives considered.**
+- *Serve the page from the API with a `/demo/token` route.* Rejected: it would put a sign-in bypass in the production image.
+- *A hosted mock-up with canned data.* Rejected: it shows what we say the system does, not what it does.
+- *A React/Vite app.* Deferred: a build step and a dependency tree for a demo tool.
+
+---
+
+## ADR-031 — Accept the client's export formats natively; liability-only cover becomes a code rule
+**Date:** 2026-12-29 · **Status:** Accepted (widens the contracts of ADR-009)
+
+**Decision.** The client supplied made-up test data in their own export shape (three CSVs, `data/client_sample`). The contracts now accept it as written, alongside the generated set:
+- **Identifiers:** claim IDs like `CLM-2024-1800`, policy IDs like `POL-TXA-88000`, user names like `alice`, and standard 17-character VINs.
+- **New loss type and document types:** `ANIMAL`, plus the DMS's own document type names.
+- **Optional claim fields:** incident type, the claimant's incident and damage descriptions, police report filed, past status, and a 12-month prior-claims count.
+- **Policy cover:** which sections of cover were bought, with deductibles that may be absent for a section not bought.
+
+`src/claimsense/data/client_csv.py` reads the CSVs. Every mapping is a direct column read, a unit conversion or a fixed table; an unknown incident type, status or reference stops the load, and every assumption is listed. A new fact, `cover_section_purchased`, and a new composer rule placed straight after the lapsed-policy rule deny an own-damage claim whose section isn't on the schedule, citing PM-2.1 or PM-2.2. No model is called. The past status (`historical_status`) is never shown to the agents and never feeds the decision. It is used for three things: hand-labelled evaluation cases (EC-151 to EC-167), a claim-by-claim backtest (`scripts/backtest_client_sample.py`), and context in the demo console. The claimant's descriptions go to the agents as untrusted text and pass through the injection detector.
+
+**Reason.** The owner asked for the contracts to take the client's formats rather than a conversion layer, so their IDs appear unchanged everywhere: queue, decisions, audit trail and reports. Coverage is a deterministic fact (constraint 1), so a liability-only policy must be decided in code, not left to an agent to notice. Showing the past status to the agents would anchor them on the old decision; keeping it out makes the backtest a real comparison.
+
+**Consequences.**
+- The backtest's first findings, decided in code before any model call: two claims marked Approved were on policies that had ended before the loss (CLM-2024-2530, -2822), and four own-damage claims are on liability-only policies.
+- The client's documents carry no text, so referrals to SIU (which need quotable conflicting evidence, SC-4) are unlikely on this data. Claims under investigation are labelled ESCALATE, with APPROVE forbidden, and the rationale says so.
+- The no-cover rule takes precedence over the injury referral, as the lapsed-policy rule already did. An injury on a liability-only policy belongs to a liability claim, outside this co-pilot's scope. The Claims QA Lead should confirm this reading of PM-6.1.
+- The wording has no explicit "sections shown in the schedule" clause; the rule cites the section clause itself. Proposed for the next wording version (runbook §4).
+
+**Alternatives considered.**
+- *An import adapter converting to the old shapes.* Offered; the owner chose native formats.
+- *Use the past status as gold labels as is.* Rejected where the wording overrules it (approvals on lapsed policies).

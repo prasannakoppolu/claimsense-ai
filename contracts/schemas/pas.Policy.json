@@ -12,6 +12,9 @@
             {
               "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
               "type": "string"
+            },
+            {
+              "type": "null"
             }
           ],
           "title": "Collision"
@@ -25,6 +28,9 @@
             {
               "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
               "type": "string"
+            },
+            {
+              "type": "null"
             }
           ],
           "title": "Comprehensive"
@@ -46,7 +52,7 @@
           "type": "string"
         },
         "vin": {
-          "pattern": "^SYN[A-Z0-9]{14}$",
+          "pattern": "^(?:SYN[A-Z0-9]{14}|[A-HJ-NPR-Z0-9]{17})$",
           "title": "Vin",
           "type": "string"
         },
@@ -76,7 +82,7 @@
   "additionalProperties": false,
   "properties": {
     "policy_id": {
-      "pattern": "^POL-\\d{5}$",
+      "pattern": "^POL-(?:\\d{5}|[A-Z]{3}-\\d{5})$",
       "title": "Policy Id",
       "type": "string"
     },
@@ -142,6 +148,59 @@
       ],
       "title": "Status",
       "type": "string"
+    },
+    "collision_cover": {
+      "default": true,
+      "title": "Collision Cover",
+      "type": "boolean"
+    },
+    "comprehensive_cover": {
+      "default": true,
+      "title": "Comprehensive Cover",
+      "type": "boolean"
+    },
+    "coverage_type": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Coverage Type"
+    },
+    "liability_limit": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Liability Limit"
+    },
+    "medpay_limit": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Medpay Limit"
     },
     "synthetic": {
       "const": true,

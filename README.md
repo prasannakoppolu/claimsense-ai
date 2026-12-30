@@ -56,6 +56,14 @@ A co-pilot that gives a licensed adjuster a first decision on a motor claim, wit
 | — | Overview, evidence and what is not yet evidenced | [`docs/milestone-5/README.md`](docs/milestone-5/README.md) |
 | — | ADR-026 to ADR-029 | [`DECISIONS.md`](DECISIONS.md) |
 
+## Demo console and the client sample
+| What | Where |
+|---|---|
+| Browser demo console over the running stack (personas, claim file, decision with citations, confirm or override, audit trace, ops counters) | [`docs/demo-console.md`](docs/demo-console.md): `make up-client && make ui-client`, then http://localhost:8080 |
+| The client's made-up test data, read natively | [`data/client_sample/`](data/client_sample/README.md): `make up-client` |
+| Backtest: co-pilot vs the client's past status, claim by claim | [`docs/client-sample/backtest.md`](docs/client-sample/backtest.md): `make backtest` |
+| ADR-030 (demo console), ADR-031 (client formats, liability-only rule) | [`DECISIONS.md`](DECISIONS.md) |
+
 ## Run the checks
 Python 3.12+ (or use the `Makefile`: `make check`, `make up`, `make eval`):
 ```

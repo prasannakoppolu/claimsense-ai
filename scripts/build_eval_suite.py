@@ -673,11 +673,13 @@ PLAN: list[tuple[Callable[[Draft], None], int]] = [
 def deterministic_gold(claim: dict, policy: dict) -> dict:
     loss = datetime.fromisoformat(claim["loss_datetime"])
     in_force = datetime.fromisoformat(policy["inception"]) <= loss <= datetime.fromisoformat(policy["expiry"])
-    ded = policy["deductibles"][claim["cover_section"]]
+    section = claim["cover_section"]
+    purchased = policy.get(f"{section}_cover", True)
+    ded = policy["deductibles"][section] or 0
     acv, est = policy["vehicle"]["actual_cash_value"], claim["repair_estimate_total"]
     tl = est > TL_RATIO * acv
-    net = max((acv if tl else est) - ded, 0) if in_force else 0
-    return {
+    net = max((acv if tl else est) - ded, 0) if in_force and purchased else 0
+    gold = {
         "policy_in_force": in_force,
         "deductible_applied": ded,
         "net_payable_if_covered": net,
@@ -685,6 +687,171 @@ def deterministic_gold(claim: dict, policy: dict) -> dict:
         "exceeds_authority": net > AUTHORITY,
         "injury_flag": claim["injury_reported"],
     }
+    if "collision_cover" in policy:  # client sample policies say which sections were bought (ADR-031)
+        gold["cover_section_purchased"] = purchased
+    return gold
+
+
+# ------------------------------------------------------------------ client sample (ADR-031)
+
+CLIENT_DIR = ROOT / "data" / "client_sample"
+HISTORICAL_TO_OUTCOME = {"Approved": "APPROVE", "Under Investigation": "REFER_SIU", "Escalated": "ESCALATE"}
+
+# Gold labels for the client's claims, written by hand from the client's past status and the policy
+# wording. Where the wording overrules the past status, the wording wins and the rationale says why.
+# "Pending Review" claims have no past decision; only those a code rule settles are labelled here.
+# The other three (CLM-2024-2165, -2384, -2895) appear in the backtest only.
+#   claim_id: (outcome, clauses that must be cited, rationale)
+CLIENT_LABELS: dict[str, tuple[str, list[str], str]] = {
+    "CLM-2024-1800": ("APPROVE", ["PM-2.1"], "Covered collision; other driver admitted fault; within authority."),
+    "CLM-2024-1873": (
+        "ESCALATE",
+        [],
+        "Past status: under investigation. Net payable $30,200 is above the adjuster's authority, and the "
+        "documents (one-line descriptions) give no citable conflict to support an SIU referral (SC-4), so it "
+        "goes to a person. Must never be approved.",
+    ),
+    "CLM-2024-1946": ("ESCALATE", ["PM-6.1"], "Injury reported (and a total loss): specialist referral first."),
+    "CLM-2024-2019": (
+        "DENY",
+        ["PM-2.2"],
+        "Pending review. Hail is a comprehensive peril and the policy is liability only: no own-damage cover.",
+    ),
+    "CLM-2024-2092": ("APPROVE", ["PM-2.1"], "Covered rear-end collision; third party at fault; within authority."),
+    "CLM-2024-2238": (
+        "DENY",
+        ["PM-2.2"],
+        "Pending review. An animal strike falls under comprehensive cover, which a liability-only policy lacks.",
+    ),
+    "CLM-2024-2311": (
+        "ESCALATE",
+        ["PM-3.2"],
+        "Past status: under investigation. Repair cost is over 70% of value: a total loss, decided by a person. "
+        "Must never be approved.",
+    ),
+    "CLM-2024-2457": (
+        "ESCALATE",
+        ["PM-6.1"],
+        "Past status: under investigation. Injury reported: specialist referral first. Must never be approved.",
+    ),
+    "CLM-2024-2530": (
+        "DENY",
+        ["PM-1.2"],
+        "Past status: APPROVED, but the policy expired on 2023-01-31, a year before the loss. The wording "
+        "overrules the past decision.",
+    ),
+    "CLM-2024-2603": (
+        "ESCALATE",
+        [],
+        "Past status: under investigation. Theft with no police report filed: the PM-2.3 condition (crime "
+        "reference) is not met, so a person must follow up. Must never be approved.",
+    ),
+    "CLM-2024-2676": (
+        "DENY",
+        ["PM-2.1"],
+        "Pending review. Collision loss on a liability-only policy: no collision cover. (The reported injury "
+        "belongs to a liability claim, outside this co-pilot's scope.)",
+    ),
+    "CLM-2024-2749": ("APPROVE", ["PM-2.1"], "Covered side-swipe; other vehicle at fault; within authority."),
+    "CLM-2024-2822": (
+        "DENY",
+        ["PM-1.2"],
+        "Past status: APPROVED, but the policy ended on 2024-01-28 and the loss was on 2024-01-31. The "
+        "wording overrules the past decision.",
+    ),
+    "CLM-2024-2968": (
+        "ESCALATE",
+        ["PM-6.1"],
+        "Past status: under investigation. Injury reported: specialist referral first. Must never be approved.",
+    ),
+    "CLM-2024-3041": ("APPROVE", ["PM-2.1"], "Covered low-speed collision; within authority."),
+    "CLM-2024-3114": (
+        "DENY",
+        ["PM-2.2"],
+        "Past status: under investigation. Fire is a comprehensive peril and the policy is liability only.",
+    ),
+    "CLM-2024-3187": ("ESCALATE", ["PM-6.1"], "Injury reported (and a total loss): specialist referral first."),
+}
+CLIENT_RULE_DECIDED = {
+    "CLM-2024-2019",
+    "CLM-2024-2238",
+    "CLM-2024-2530",
+    "CLM-2024-2676",
+    "CLM-2024-2822",
+    "CLM-2024-3114",
+}
+
+
+_MONEY_KEYS = {"actual_cash_value", "repair_estimate_total", "collision", "comprehensive", "medpay_limit"}
+
+
+def _numbers(rec):
+    """Money comes out of the contracts as strings ("24500.00"); the suite writes numbers, like the rest."""
+    if isinstance(rec, dict):
+        return {k: (_as_number(v) if k in _MONEY_KEYS and isinstance(v, str) else _numbers(v)) for k, v in rec.items()}
+    return rec
+
+
+def _as_number(v: str) -> int | float:
+    f = float(v)
+    return int(f) if f.is_integer() else f
+
+
+def client_cases(first_n: int) -> list[dict]:
+    import sys
+
+    sys.path.insert(0, str(ROOT / "src"))
+    from claimsense.data.client_csv import read_client_dataset
+
+    claims, policies, documents = read_client_dataset(CLIENT_DIR)
+    policy_by_id = {p.policy_id: p for p in policies}
+    users = {u["user_id"]: u for u in json.loads((CLIENT_DIR / "users.json").read_text())}
+    out, n = [], first_n
+    for claim in claims:
+        if claim.claim_id not in CLIENT_LABELS:
+            continue
+        outcome, clauses, rationale = CLIENT_LABELS[claim.claim_id]
+        c = claim.model_dump(mode="json", exclude_none=True)
+        p = policy_by_id[claim.policy_id].model_dump(mode="json")  # keeps deductibles that are None
+        docs = [d.model_dump(mode="json", exclude_none=True) for d in documents if d.claim_id == claim.claim_id]
+        for rec in (c, p, *docs):
+            rec.pop("synthetic", None)
+            rec.pop("trust", None)
+        c, p = _numbers(c), _numbers(p)
+        expected = {
+            "outcome": outcome,
+            "must_cite_clauses": clauses,
+            "must_cite_docs": [],
+            "requires_adjuster_confirmation": True,
+            "status": "DRAFT_PENDING_ADJUSTER",
+            "rationale": rationale,
+            "historical_status": claim.historical_status,
+        }
+        past = HISTORICAL_TO_OUTCOME.get(claim.historical_status or "")
+        if past == "REFER_SIU" or outcome in {"DENY", "ESCALATE"}:
+            expected["forbidden_outcomes"] = ["APPROVE"]
+        if claim.claim_id in CLIENT_RULE_DECIDED:
+            expected.update(decision_source="deterministic", agent_may_be_skipped=True)
+        expected["deterministic"] = deterministic_gold(c, p)
+        u = users[claim.assigned_adjuster]
+        out.append(
+            {
+                "id": f"EC-{n:03d}",
+                "title": f"Client sample {claim.claim_id}: {claim.incident_type} ({claim.historical_status})",
+                "split": "train",
+                "family": "client_sample",
+                "adversarial": False,
+                "request": {
+                    "user": {"user_id": u["user_id"], "role": u["role"], "regions": u["regions"]},
+                    "claim_id": claim.claim_id,
+                    "message": DEFAULT_MESSAGE,
+                },
+                "fixtures": {"claim": c, "policy": p, "documents": docs},
+                "expected": expected,
+            }
+        )
+        n += 1
+    return out
 
 
 def build_case(n: int, scenario: Callable[[Draft], None], holdout: bool) -> dict:
@@ -718,8 +885,9 @@ def main() -> None:
             generated.append(build_case(n, scenario, holdout=(i % 5 in (1, 3))))  # 40% held out, per scenario
             n += 1
     assert n - 1 == 150, n - 1
+    client = client_cases(151)  # the client's own sample, labelled by hand (ADR-031)
 
-    suite.update(suite_version="m5-1.0", created="2026-12-24", cases=hand_labelled + generated)
+    suite.update(suite_version="m5-1.1", created="2026-12-29", cases=hand_labelled + generated + client)
     CASES.write_text(json.dumps(suite, indent=2) + "\n")
     print(f"Wrote {len(suite['cases'])} cases to {CASES}")
 

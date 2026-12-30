@@ -26,7 +26,7 @@ from .common import (
     UserId,
 )
 
-LossType = Literal["COLLISION", "GLASS", "THEFT", "WEATHER", "MECHANICAL", "VANDALISM", "FIRE"]
+LossType = Literal["COLLISION", "GLASS", "THEFT", "WEATHER", "MECHANICAL", "VANDALISM", "FIRE", "ANIMAL"]
 ClaimStatus = Literal["OPEN", "DRAFT_PENDING_ADJUSTER", "CONFIRMED", "CLOSED"]
 Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
@@ -38,14 +38,24 @@ class Claim(Contract):
     reported_datetime: NaiveDatetime
     loss_type: LossType
     cover_section: CoverSection
-    location: Annotated[str, StringConstraints(max_length=120)]
+    location: Annotated[str, StringConstraints(max_length=120)] | None = None  # None: not recorded
     assigned_adjuster: UserId  # source of entitlement for access control (ADR-002)
     region: Region
     legacy_fraud_score: Annotated[int, Field(ge=0, le=100)]  # context only, never a routing rule (ADR-006)
-    prior_claims_36m: Annotated[int, Field(ge=0)]
+    prior_claims_36m: Annotated[int, Field(ge=0)] | None = None  # None: not recorded
+    prior_claims_12m: Annotated[int, Field(ge=0)] | None = None
     injury_reported: bool
     repair_estimate_total: Money  # 0 when no estimate has been received yet
     status: ClaimStatus = "OPEN"
+    # Fields the client's CMS export carries (ADR-031). Claimant-supplied text is untrusted, like documents.
+    incident_type: Annotated[str, StringConstraints(max_length=60)] | None = None  # the client's own label
+    incident_description: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    damage_description: Annotated[str, StringConstraints(max_length=1000)] | None = None
+    police_report_filed: bool | None = None
+    vehicle_vin: Annotated[str, StringConstraints(max_length=17)] | None = None
+    # The status the client's own process gave this claim. Context and evaluation only: never an input
+    # to the decision, and never shown to the agents.
+    historical_status: Annotated[str, StringConstraints(max_length=40)] | None = None
     synthetic: Literal[True] = True
 
     @model_validator(mode="after")

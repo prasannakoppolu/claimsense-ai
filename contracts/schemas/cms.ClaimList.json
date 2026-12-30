@@ -4,7 +4,7 @@
       "additionalProperties": false,
       "properties": {
         "claim_id": {
-          "pattern": "^CLM-\\d{4}$",
+          "pattern": "^CLM-\\d{4}(?:-\\d{4})?$",
           "title": "Claim Id",
           "type": "string"
         },
@@ -26,13 +26,14 @@
             "WEATHER",
             "MECHANICAL",
             "VANDALISM",
-            "FIRE"
+            "FIRE",
+            "ANIMAL"
           ],
           "title": "Loss Type",
           "type": "string"
         },
         "assigned_adjuster": {
-          "pattern": "^(ADJ|SUP)-\\d{3}$",
+          "pattern": "^(?:(?:ADJ|SUP|AUD)-\\d{3}|[a-z][a-z0-9._-]{1,31})$",
           "title": "Assigned Adjuster",
           "type": "string"
         }

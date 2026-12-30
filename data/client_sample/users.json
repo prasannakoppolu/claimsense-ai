@@ -1,0 +1,9 @@
+[
+  {"user_id": "alice", "role": "ADJUSTER", "regions": ["SOUTH"]},
+  {"user_id": "bob", "role": "ADJUSTER", "regions": ["SOUTH"]},
+  {"user_id": "carol", "role": "ADJUSTER", "regions": ["SOUTH"]},
+  {"user_id": "david", "role": "ADJUSTER", "regions": ["SOUTH"]},
+  {"user_id": "eve", "role": "ADJUSTER", "regions": ["SOUTH"]},
+  {"user_id": "frank", "role": "SUPERVISOR", "regions": ["SOUTH"]},
+  {"user_id": "grace", "role": "AUDITOR", "regions": []}
+]

@@ -28,6 +28,7 @@ RUN pip install /wheels/*.whl && rm -rf /wheels
 
 # Synthetic data and the evaluation suite ship with the image (no production data, ever).
 COPY data/synthetic ./data/synthetic
+COPY data/client_sample ./data/client_sample
 COPY evals ./evals
 RUN mkdir -p /app/var/audit /app/reports && chown -R app:app /app/var /app/reports
 

@@ -43,7 +43,7 @@
   "description": "Body of PUT /cms/claims/{claim_id}/draft-decision.\n\nHeader ``Idempotency-Key`` MUST equal ``str(run_id)``.",
   "properties": {
     "claim_id": {
-      "pattern": "^CLM-\\d{4}$",
+      "pattern": "^CLM-\\d{4}(?:-\\d{4})?$",
       "title": "Claim Id",
       "type": "string"
     },

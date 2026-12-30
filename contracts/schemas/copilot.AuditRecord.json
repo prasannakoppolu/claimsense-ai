@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "Written for every call, granted or denied (Milestone 4, item 5).",
+  "description": "Written for every call, granted or denied, on every layer (Milestone 4, item 5).\n\nRecords are hash-chained per log: `record_hash` covers this record and `prev_hash`,\nso deleting or editing any record breaks the chain (scripts/verify_audit.py).",
   "properties": {
     "audit_id": {
       "format": "uuid",
@@ -12,16 +12,42 @@
       "title": "Ts",
       "type": "string"
     },
+    "layer": {
+      "enum": [
+        "copilot-api",
+        "data-access",
+        "mcp"
+      ],
+      "title": "Layer",
+      "type": "string"
+    },
     "user_id": {
       "title": "User Id",
       "type": "string"
     },
+    "caller": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Caller"
+    },
     "action": {
       "enum": [
-        "GET_DECISION",
         "LIST_CLAIMS",
+        "GET_DECISION",
         "CONFIRM_DECISION",
-        "OVERRIDE_DECISION"
+        "READ_AUDIT",
+        "READ_CLAIM",
+        "READ_POLICY",
+        "READ_DOCUMENTS",
+        "WRITE_DRAFT",
+        "AUTHENTICATE"
       ],
       "title": "Action",
       "type": "string"
@@ -65,18 +91,29 @@
         }
       ],
       "title": "Run Id"
+    },
+    "prev_hash": {
+      "title": "Prev Hash",
+      "type": "string"
+    },
+    "record_hash": {
+      "title": "Record Hash",
+      "type": "string"
     }
   },
   "required": [
     "audit_id",
     "ts",
+    "layer",
     "user_id",
     "action",
     "resource",
     "result",
     "reason",
     "correlation_id",
-    "run_id"
+    "run_id",
+    "prev_hash",
+    "record_hash"
   ],
   "title": "AuditRecord",
   "type": "object"

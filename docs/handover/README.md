@@ -10,11 +10,20 @@ This page indexes everything produced during the engagement, says where each suc
 |---|---|
 | Understand the system in 10 minutes | [`README.md`](../../README.md), then [`docs/milestone-2/02-architecture.md`](../milestone-2/02-architecture.md) |
 | Operate it | [`docs/runbook.md`](../runbook.md) (four procedures plus the alarm response) |
-| Present it | [Client deck](https://claude.ai/artifact/S9rnoveiR5jt1EqH6TKaqs) and [`docs/milestone-5/client-presentation.md`](../milestone-5/client-presentation.md) |
-| Change it safely | [`evals/README.md`](../../evals/README.md) (the release gate) and [`DECISIONS.md`](../../DECISIONS.md) (29 dated decisions) |
+| Present it | [Client deck](https://claude.ai/artifact/S9rnoveiR5jt1EqH6TKaqs), [`docs/milestone-5/client-presentation.md`](../milestone-5/client-presentation.md) and the browser [demo console](../demo-console.md) |
+| Test on the client's own (made-up) data | [`data/client_sample/`](../../data/client_sample/README.md) and the [backtest](../client-sample/backtest.md) |
+| Change it safely | [`evals/README.md`](../../evals/README.md) (the release gate) and [`DECISIONS.md`](../../DECISIONS.md) (31 dated decisions) |
 | Read the code | `src/claimsense/api/app.py` (entry point) → `pipeline/service.py` → `agents/` → `pipeline/compose.py` |
 
 ## 2. Every artefact, by milestone
+
+### After Milestone 5 — Demo console and client sample
+| Artefact | Location |
+|---|---|
+| Browser demo console over the running stack | [`docs/demo-console.md`](../demo-console.md), [`src/claimsense/demo_ui/`](../../src/claimsense/demo_ui/) |
+| The client's CSV exports, read natively; liability-only cover as a code rule | [`data/client_sample/`](../../data/client_sample/README.md), [`src/claimsense/data/client_csv.py`](../../src/claimsense/data/client_csv.py) |
+| Backtest against the client's past statuses | [`docs/client-sample/backtest.md`](../client-sample/backtest.md), [`scripts/backtest_client_sample.py`](../../scripts/backtest_client_sample.py) |
+| Decisions ADR-030 and ADR-031 | [`DECISIONS.md`](../../DECISIONS.md) |
 
 ### Milestone 1 — Discovery and scoping
 | Artefact | Location |

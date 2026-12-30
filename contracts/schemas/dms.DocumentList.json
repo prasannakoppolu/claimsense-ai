@@ -9,7 +9,7 @@
           "type": "string"
         },
         "claim_id": {
-          "pattern": "^CLM-\\d{4}$",
+          "pattern": "^CLM-\\d{4}(?:-\\d{4})?$",
           "title": "Claim Id",
           "type": "string"
         },
@@ -26,7 +26,11 @@
             "TOW_RECEIPT",
             "FINANCE_LETTER",
             "WEATHER_REPORT",
-            "DRIVER_LICENSE_SUMMARY"
+            "DRIVER_LICENSE_SUMMARY",
+            "FNOL_FORM",
+            "DAMAGE_PHOTOS",
+            "MEDICAL_REPORT",
+            "RENTAL_RECEIPT"
           ],
           "title": "Type",
           "type": "string"
@@ -63,7 +67,7 @@
   "additionalProperties": false,
   "properties": {
     "claim_id": {
-      "pattern": "^CLM-\\d{4}$",
+      "pattern": "^CLM-\\d{4}(?:-\\d{4})?$",
       "title": "Claim Id",
       "type": "string"
     },

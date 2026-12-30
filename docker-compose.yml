@@ -4,6 +4,8 @@
 # Run the evaluation gate:      docker compose --profile eval run --rm eval
 # Monitoring (Prometheus :9090 + Grafana :3000, dashboard "ClaimSense: operations"):
 #                               docker compose --profile ops up --detach
+# Demo console (browser UI on :8080):  docker compose --profile demo up --detach ui
+# The client's sample data instead of the generated set:  CLAIMSENSE_DATASET=client_sample docker compose up
 #
 # Audit trails are written to ./var/audit/<service>.jsonl (hash-chained; verify with
 # `python scripts/verify_audit.py var/audit/*.jsonl`). Create the folder first: `make up` does.
@@ -13,6 +15,9 @@ x-secrets: &secrets
   CLAIMSENSE_SERVICE_JWT_SECRET: ${CLAIMSENSE_SERVICE_JWT_SECRET:-dev-only-insecure-service-secret-change-me}
   # Must match ops/prometheus/metrics-token (dev value; replace both outside local runs).
   CLAIMSENSE_METRICS_TOKEN: ${CLAIMSENSE_METRICS_TOKEN:-dev-only-metrics-scrape-token}
+  # Which dataset the stack serves: synthetic (generated) or client_sample (the client's CSVs, ADR-031).
+  # `make up-client` sets CLAIMSENSE_DATASET=client_sample.
+  CLAIMSENSE_DATA_DIR: /app/data/${CLAIMSENSE_DATASET:-synthetic}
 
 services:
   data-access:
@@ -49,6 +54,27 @@ services:
     volumes:
       - ./var/audit:/app/var/audit
     restart: unless-stopped
+
+  ui:
+    # Demo console (src/claimsense/demo_ui). Development and demos only: it signs in as
+    # synthetic personas with development tokens. Not started unless --profile demo.
+    image: claimsense-api:${CLAIMSENSE_IMAGE_TAG:-local}
+    profiles: ["demo"]
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *secrets
+      CLAIMSENSE_DEMO_UI: "1"
+      PORT: "8080"
+      CLAIMSENSE_UI_API_URL: http://api:8000
+      CLAIMSENSE_UI_DATA_ACCESS_URL: http://data-access:8001
+    command: ["python", "-m", "claimsense.demo_ui", "--host", "0.0.0.0", "--port", "8080"]
 
   prometheus:
     image: prom/prometheus:v2.53.4

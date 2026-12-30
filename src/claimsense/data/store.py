@@ -99,7 +99,13 @@ def _read_jsonl(path: Path) -> list[dict]:
 
 
 def load_synthetic_store(data_dir: Path) -> SyntheticStore:
-    """Load the generated synthetic dataset (see data/synthetic/README.md)."""
+    """Load a dataset folder: the generated JSONL files (data/synthetic) or the client's CSV
+    exports (data/client_sample, ADR-031), whichever the folder holds."""
+    from claimsense.data.client_csv import is_client_dataset, read_client_dataset
+
+    if is_client_dataset(data_dir):
+        claims, policies, documents = read_client_dataset(data_dir)
+        return SyntheticStore(claims=claims, policies=policies, documents=documents)
     return SyntheticStore(
         claims=[Claim.model_validate(r) for r in _read_jsonl(data_dir / "claims.jsonl")],
         policies=[Policy.model_validate(r) for r in _read_jsonl(data_dir / "policies.jsonl")],

@@ -1,0 +1,10 @@
+{
+  "adjuster": "alice",
+  "other_adjuster": "bob",
+  "auditor": "grace",
+  "rule_claims": [
+    {"claim": "CLM-2024-2530", "persona": "david", "title": "Approved before, but the policy had lapsed", "sub": "Code rule: policy expired a year before the loss"},
+    {"claim": "CLM-2024-2019", "persona": "david", "title": "Hail on a liability-only policy", "sub": "Code rule: no comprehensive cover on the schedule"}
+  ],
+  "normal_claim": {"claim": "CLM-2024-1800", "persona": "alice"}
+}

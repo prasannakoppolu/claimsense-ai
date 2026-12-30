@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimSense AI · demo console</title>
+<link rel="stylesheet" href="/ui/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><h1>ClaimSense AI</h1><span>Claims co-pilot</span></div>
+  <span class="pill warn" title="Personas stand in for Cognito sign-in. All data is synthetic.">Demo · synthetic data · development sign-in</span>
+  <div class="spacer"></div>
+  <div class="health" id="health"><span><i class="dot"></i>co-pilot API</span><span><i class="dot"></i>data boundary</span></div>
+  <div class="persona">
+    <label for="persona">Signed in as</label>
+    <select id="persona"></select>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="col">
+    <div class="card tour">
+      <h2>Demo tour</h2>
+      <ol id="tour"></ol>
+      <p class="hint" style="margin-top:8px">Each step drives the real services. Or click around freely.</p>
+    </div>
+    <div class="card">
+      <h2>Claim queue <span class="count" id="queue-count"></span></h2>
+      <div class="queue-tools"><input id="queue-filter" placeholder="Filter by ID or loss type" aria-label="Filter claims"><button class="btn" id="queue-reload" title="Reload">↻</button></div>
+      <div class="queue" id="queue"></div>
+    </div>
+    <div class="card ops">
+      <h2>Operations</h2>
+      <div class="ops-grid" id="ops"></div>
+      <p class="hint" style="margin-top:8px" id="ops-links"></p>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="card" id="file"><div class="empty">Pick a claim from the queue.</div></div>
+  </section>
+
+  <section class="col right">
+    <div class="card" id="decision">
+      <h2>First decision</h2>
+      <p class="hint">The co-pilot drafts; a licensed adjuster decides.</p>
+    </div>
+  </section>
+</main>
+
+<section class="drawer" aria-label="Activity and audit">
+  <header>
+    <h3>Behind the scenes</h3>
+    <div class="tabs"><button id="tab-activity" class="on">Requests</button><button id="tab-audit">Audit trail</button></div>
+    <div class="spacer"></div>
+    <span class="hint" id="drawer-note" style="color:#8FA0BF"></span>
+    <button class="link" id="drawer-toggle" style="background:none;border:1px solid #2F4370;color:#BFD0F0;border-radius:6px;padding:2px 10px;cursor:pointer">Hide</button>
+  </header>
+  <div class="body" id="drawer-body"></div>
+</section>
+
+<script src="/ui/static/app.js"></script>
+</body>
+</html>
