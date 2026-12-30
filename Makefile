@@ -1,4 +1,4 @@
-.PHONY: help install lint format test check up down smoke two-user-test verify-audit ops-up drill demo build-evals token decide eval eval-docker up-client ui ui-client ui-up backtest
+.PHONY: help install lint format test check up down smoke two-user-test verify-audit ops-up drill demo build-evals token decide eval eval-docker up-client ui ui-client ui-up backtest aws-deploy
 
 PY ?= python
 USER_ID ?= ADJ-101
@@ -56,6 +56,9 @@ ui:  ## Demo console in the browser on http://localhost:8080 (needs the stack: m
 
 ui-client:  ## Demo console for the client sample (needs make up-client)
 	CLAIMSENSE_DATA_DIR=data/client_sample $(PY) -m claimsense.demo_ui --port 8080
+
+aws-deploy:  ## Deploy (or, with IMAGE_TAG=sha-..., roll back) on AWS: docs/aws-deployment.md
+	scripts/aws/deploy.sh
 
 backtest:  ## Co-pilot vs the client's past statuses, claim by claim -> docs/client-sample/backtest.md
 	$(PY) scripts/backtest_client_sample.py

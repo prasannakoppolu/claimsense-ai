@@ -46,7 +46,7 @@ const state = {
 
 async function call(method, path, { persona = state.persona, body, headers = {}, label } = {}) {
   const started = performance.now();
-  const h = { "X-Demo-Persona": persona, ...headers };
+  const h = { "X-Demo-Persona": persona, "X-ClaimSense-Console": "1", ...headers };
   if (body !== undefined) h["Content-Type"] = "application/json";
   let status = 0, data = null, cid = h["X-Correlation-Id"] || "";
   try {
@@ -59,7 +59,7 @@ async function call(method, path, { persona = state.persona, body, headers = {},
     data = { code: "NETWORK", message: String(e) };
   }
   const entry = {
-    at: new Date(), persona, method, path: label || path.replace(/^\/ui\/api/, "").replace(/^\/ui/, ""),
+    at: new Date(), persona: persona === "session" ? (state.config?.session?.user_id || "signed-out") : persona, method, path: label || path.replace(/^\/ui\/api/, "").replace(/^\/ui/, ""),
     status, ms: Math.round(performance.now() - started), cid,
   };
   if (!path.startsWith("/ui/ops") && !path.startsWith("/ui/health")) {
@@ -116,8 +116,9 @@ async function adjusterDecision(action, finalOutcome, reason, replay = false) {
 
 async function loadAudit(filter, asPersona) {
   const q = filter ? "?correlation_id=" + encodeURIComponent(filter) : "?limit=60";
-  const r = await api("GET", "audit" + q, { persona: asPersona || state.persona });
-  state.audit = { ...r, filter, asPersona: asPersona || state.persona };
+  const as = isCognito() ? "session" : asPersona || state.persona;
+  const r = await api("GET", "audit" + q, { persona: as });
+  state.audit = { ...r, filter, asPersona: isCognito() ? state.config.session?.user_id || "no one" : as };
   state.drawer = "audit";
   renderDrawer();
 }
@@ -147,7 +148,7 @@ async function loadHealth() {
 function setPersona(p) {
   state.persona = p;
   $("persona").value = p;
-  toast(`Signed in as ${personaLabel(p)}`);
+  toast(isCognito() ? (p === "none" ? "Requests now go without a token" : `Requests go as ${personaLabel("session")}`) : `Signed in as ${personaLabel(p)}`);
   loadQueue();
   if (state.claimId) openClaim(state.claimId);
 }
@@ -156,25 +157,36 @@ function setPersona(p) {
 
 function tourSteps() {
   const t = state.config.tour;
-  const as = async (p) => { if (state.persona !== p) { state.persona = p; $("persona").value = p; await loadQueue(); } };
+  // Persona mode switches user instantly. With real sign-in (cognito) a step can only run as the
+  // signed-in user, or with no token at all; otherwise it says who to sign in as.
+  const as = async (p) => {
+    if (isCognito()) {
+      if (p === "none") { state.persona = "none"; $("persona").value = "none"; return true; }
+      if (state.config.session?.user_id === p) { state.persona = "session"; $("persona").value = "session"; return true; }
+      toast(`This step runs as ${p}. Sign out, then sign in as ${p}.`);
+      return false;
+    }
+    if (state.persona !== p) { state.persona = p; $("persona").value = p; await loadQueue(); }
+    return true;
+  };
   const normal = t.normal_claim || {};
   const steps = [
-    { title: "Sign in as an adjuster", sub: `${t.adjuster} sees only their own claims`, go: async () => setPersona(t.adjuster) },
+    { title: "Sign in as an adjuster", sub: `${t.adjuster} sees only their own claims`, go: async () => { if (isCognito()) { if (!(await as(t.adjuster))) return false; return loadQueue(); } return setPersona(t.adjuster); } },
     ...(t.rule_claims || []).map((r) => ({
       title: `${r.title}: ${r.claim}`, sub: `${r.sub} (as ${r.persona})`,
-      go: async () => { await as(r.persona); await openClaim(r.claim); await runDecision(); },
+      go: async () => { if (!(await as(r.persona))) return false; await openClaim(r.claim); await runDecision(); },
     })),
   ];
   if (normal.claim) {
     steps.push(
-      { title: `A normal claim: ${normal.claim}`, sub: "Model verdict with checked citations, or a labelled fallback", go: async () => { await as(normal.persona); await openClaim(normal.claim); await runDecision(); } },
-      { title: "Confirm it as the adjuster", sub: "Nothing is final until a person confirms; a retry is safe", go: async () => { if (!state.decision || state.decision.claim_id !== normal.claim) { await as(normal.persona); await openClaim(normal.claim); await runDecision(); } await adjusterDecision("CONFIRM", state.decision.outcome); await adjusterDecision("CONFIRM", state.decision.outcome, null, true); } },
-      { title: "A different adjuster, same claim", sub: `${t.other_adjuster}: refused at both layers, nothing leaks`, go: async () => { await as(t.other_adjuster); await openClaim(normal.claim); await runDecision(); } },
+      { title: `A normal claim: ${normal.claim}`, sub: "Model verdict with checked citations, or a labelled fallback", go: async () => { if (!(await as(normal.persona))) return false; await openClaim(normal.claim); await runDecision(); } },
+      { title: "Confirm it as the adjuster", sub: "Nothing is final until a person confirms; a retry is safe", go: async () => { if (!(await as(normal.persona))) return false; if (!state.decision || state.decision.claim_id !== normal.claim) { await openClaim(normal.claim); await runDecision(); } await adjusterDecision("CONFIRM", state.decision.outcome); await adjusterDecision("CONFIRM", state.decision.outcome, null, true); } },
+      { title: "A different adjuster, same claim", sub: `${t.other_adjuster}: refused at both layers, nothing leaks`, go: async () => { if (!(await as(t.other_adjuster))) return false; await openClaim(normal.claim); await runDecision(); } },
       { title: "No sign-in at all", sub: "Every route needs a valid token", go: async () => { await as("none"); await openClaim(normal.claim); await runDecision(); } },
     );
   }
   steps.push(
-    { title: "Trace the refusal as the auditor", sub: `${t.auditor} reads the audit trail, not claim content`, go: async () => { if (!state.lastRefusal) { toast("Run the refusal steps first."); return false; } await loadAudit(state.lastRefusal.cid, t.auditor); } },
+    { title: "Trace the refusal as the auditor", sub: `${t.auditor} reads the audit trail, not claim content`, go: async () => { if (!state.lastRefusal) { toast("Run the refusal steps first."); return false; } if (isCognito() && state.config.session?.user_id !== t.auditor) { toast(`Tracing reads the audit trail: sign out, then sign in as ${t.auditor}. The correlation ID to look for is ${state.lastRefusal.cid}.`); return false; } await loadAudit(state.lastRefusal.cid, t.auditor); } },
     { title: "Operations", sub: "Error rate, volume and the alarm", go: async () => { await loadOps(); toast("Counters refreshed. Open Grafana for the full dashboard."); } },
   );
   return steps;
@@ -186,8 +198,14 @@ function renderTour() {
 
 // ------------------------------------------------------------------------------ rendering
 
+function isCognito() { return state.config?.auth === "cognito"; }
+
 function personaLabel(id) {
   if (id === "none") return "No sign-in";
+  if (id === "session") {
+    const u = state.config.session;
+    return u ? `${u.user_id} · ${u.role.toLowerCase()}${u.regions.length ? " · " + u.regions.join(", ").toLowerCase() : ""}` : "Not signed in";
+  }
   const p = state.config.personas.find((x) => x.user_id === id);
   return p ? `${p.user_id} · ${p.role.toLowerCase()}${p.regions.length ? " · " + p.regions.join(", ").toLowerCase() : ""}` : id;
 }
@@ -465,6 +483,7 @@ document.addEventListener("click", async (e) => {
     case "tab-activity": state.drawer = "activity"; return renderDrawer();
     case "tab-audit": state.drawer = "audit"; return renderDrawer();
     case "audit-latest": return loadAudit(null, state.config.tour.auditor);
+    case "auth-button": window.location.href = t.dataset.href; return;
     case "drawer-toggle": {
       const small = document.body.classList.toggle("drawer-min");
       t.textContent = small ? "Show" : "Hide";
@@ -480,11 +499,28 @@ $("persona").addEventListener("change", (e) => setPersona(e.target.value));
 (async function start() {
   const cfg = await call("GET", "/ui/config");
   state.config = cfg.data;
-  $("persona").innerHTML = state.config.personas.map((p) => `<option value="${esc(p.user_id)}" title="${esc(p.note)}">${esc(personaLabel(p.user_id))}</option>`).join("") + `<option value="none">No sign-in</option>`;
-  state.persona = state.config.tour.adjuster || state.config.personas[0].user_id;
-  $("persona").value = state.persona;
+  if (isCognito()) {
+    const signedIn = !!state.config.session;
+    $("persona").innerHTML = (signedIn ? `<option value="session">${esc(personaLabel("session"))}</option>` : "") + `<option value="none">${signedIn ? "Send no token (shows the 401)" : "Not signed in"}</option>`;
+    state.persona = signedIn ? "session" : "none";
+    $("persona").value = state.persona;
+    $("persona-label").textContent = signedIn ? "Signed in as" : "";
+    $("auth-button").hidden = false;
+    $("auth-button").textContent = signedIn ? "Sign out" : "Sign in";
+    $("auth-button").dataset.href = signedIn ? "/ui/logout" : "/ui/login";
+    $("demo-pill").textContent = "Cognito sign-in · synthetic and test data";
+    if (!signedIn) {
+      $("file").innerHTML = `<div class="signin"><h2>Sign in to ClaimSense</h2><p class="hint">You’ll go to the Cognito sign-in page and come back here. Use the user name and temporary password you were given; you’ll be asked to choose a new password the first time.</p><a class="run signin-btn" href="/ui/login">Sign in</a></div>`;
+    }
+  } else {
+    $("persona").innerHTML = state.config.personas.map((p) => `<option value="${esc(p.user_id)}" title="${esc(p.note)}">${esc(personaLabel(p.user_id))}</option>`).join("") + `<option value="none">No sign-in</option>`;
+    state.persona = state.config.tour.adjuster || state.config.personas[0].user_id;
+    $("persona").value = state.persona;
+  }
   const links = state.config.links;
-  $("ops-links").innerHTML = `Full dashboard: <a href="${esc(links.grafana)}/d/claimsense-ops" target="_blank" rel="noopener">Grafana</a> · alarm: <a href="${esc(links.prometheus)}/alerts" target="_blank" rel="noopener">Prometheus</a> (need <code>make ops-up</code>)`;
+  $("ops-links").innerHTML = links.dashboard
+    ? `Full dashboard and alarm: <a href="${esc(links.dashboard)}" target="_blank" rel="noopener">CloudWatch</a>`
+    : `Full dashboard: <a href="${esc(links.grafana)}/d/claimsense-ops" target="_blank" rel="noopener">Grafana</a> · alarm: <a href="${esc(links.prometheus)}/alerts" target="_blank" rel="noopener">Prometheus</a> (need <code>make ops-up</code>)`;
   const cl = await call("GET", "/ui/clauses");
   for (const c of cl.data?.clauses || []) state.clauses[c.clause_id] = c;
   state.activity = [];

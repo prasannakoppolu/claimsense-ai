@@ -56,6 +56,13 @@ A co-pilot that gives a licensed adjuster a first decision on a motor claim, wit
 | — | Overview, evidence and what is not yet evidenced | [`docs/milestone-5/README.md`](docs/milestone-5/README.md) |
 | — | ADR-026 to ADR-029 | [`DECISIONS.md`](DECISIONS.md) |
 
+## Deploy to AWS (with real sign-in)
+| What | Where |
+|---|---|
+| Step-by-step guide: deploy, sign in, check each acceptance criterion, roll back, tear down | [`docs/aws-deployment.md`](docs/aws-deployment.md) — `ALARM_EMAIL=you@example.com make aws-deploy` |
+| Templates: services, load balancer, CloudFront, Cognito, EFS, secrets; image registry; dashboard and alarm | [`infra/aws/`](infra/aws/) |
+| ADR-032 (AWS deployment), ADR-033 (Cognito sign-in) | [`DECISIONS.md`](DECISIONS.md) |
+
 ## Demo console and the client sample
 | What | Where |
 |---|---|

@@ -9,12 +9,13 @@
 <body>
 <header class="topbar">
   <div class="brand"><h1>ClaimSense AI</h1><span>Claims co-pilot</span></div>
-  <span class="pill warn" title="Personas stand in for Cognito sign-in. All data is synthetic.">Demo · synthetic data · development sign-in</span>
+  <span class="pill warn" id="demo-pill" title="Personas stand in for Cognito sign-in. All data is synthetic.">Demo · synthetic data · development sign-in</span>
   <div class="spacer"></div>
   <div class="health" id="health"><span><i class="dot"></i>co-pilot API</span><span><i class="dot"></i>data boundary</span></div>
   <div class="persona">
-    <label for="persona">Signed in as</label>
+    <label for="persona" id="persona-label">Signed in as</label>
     <select id="persona"></select>
+    <button class="auth-btn" id="auth-button" hidden>Sign in</button>
   </div>
 </header>
 

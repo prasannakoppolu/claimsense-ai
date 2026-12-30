@@ -51,13 +51,17 @@ python scripts/add_user.py --user-id ADJ-404 --role ADJUSTER --regions CENTRAL -
 
 The script refuses invalid input: bad ID format, an ID prefix that doesn't match the role, unknown regions, an auditor with regions, or a duplicate user. It prints a 60-minute token for verification.
 
-**Steps (AWS / Cognito)**
+**Steps (AWS / Cognito, ADR-033)**
+
+Add the user to the dataset's `users.json` with `scripts/add_user.py --users-file data/<dataset>/users.json` (same checks as above), then create them in the user pool:
 
 ```bash
-aws cognito-idp admin-create-user --user-pool-id <pool> --username adj-404 \
-  --user-attributes Name=custom:user_id,Value=ADJ-404 Name=custom:regions,Value=CENTRAL
-aws cognito-idp admin-add-user-to-group --user-pool-id <pool> --username adj-404 --group-name ADJUSTER
+python scripts/aws/create_users.py --users-file data/client_sample/users.json --only heidi
 ```
+
+The script creates the user with a one-time temporary password (printed once; hand it over privately), and puts them in exactly one role group (`role-ADJUSTER`, `role-SUPERVISOR`, `role-AUDITOR`) and one `region-<REGION>` group per region. That's where the services read role and regions from. On first sign-in, Cognito's page asks the user to choose their own password. A user in no role group, or in two, is refused by the services.
+
+**Change a role or region on AWS:** `aws cognito-idp admin-remove-user-from-group` / `admin-add-user-to-group` with the group names above. It takes effect at the user's next sign-in (tokens last 60 minutes).
 
 **Verify**
 
@@ -70,7 +74,9 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST localhost:8000/claims/CLM-3001/
 
 The audit trail shows `ADJ-404 LIST_CLAIMS GRANTED` and `ADJ-404 GET_DECISION DENIED`.
 
-**Undo:** remove the entry from `data/synthetic/users.json` (Cognito: `admin-disable-user`). Existing tokens expire within 60 minutes. For immediate cut-off, rotate `CLAIMSENSE_JWT_SECRET` and restart both services (this signs everyone out).
+**Verify on AWS:** the person signs in at the console URL and sees only their own claims; a claim that isn't theirs shows "Refused: not entitled (HTTP 403)".
+
+**Undo:** remove the entry from the dataset's `users.json`. On AWS: `aws cognito-idp admin-disable-user --user-pool-id <pool> --username heidi` and `admin-user-global-sign-out` (their refresh token stops working; an access token already issued expires within 60 minutes). Locally, for immediate cut-off, rotate `CLAIMSENSE_JWT_SECRET` and restart both services (this signs everyone out).
 
 ---
 
@@ -88,21 +94,21 @@ docker image ls claimsense-api                     # find the last good tag (e.g
 CLAIMSENSE_IMAGE_TAG=0.5.0 docker compose up --detach --no-deps --force-recreate --wait api data-access
 ```
 
-**Steps (AWS / ECS)**
+**Steps (AWS / ECS, ADR-032)**
+
+Every release is an immutable image tag (`sha-<commit>`) in the `claimsense` registry. Redeploy the last good one; the script doesn't rebuild a tag that's already there:
 
 ```bash
-aws ecs describe-services --cluster claimsense --services copilot-api \
-  --query 'services[0].deployments[*].taskDefinition'            # current revision
-aws ecs update-service --cluster claimsense --service copilot-api \
-  --task-definition copilot-api:<previous revision> --force-new-deployment
-aws ecs wait services-stable --cluster claimsense --services copilot-api
+aws ecr describe-images --repository-name claimsense \
+  --query 'reverse(sort_by(imageDetails,&imagePushedAt))[:5].[imageTags[0],imagePushedAt]' --output table
+IMAGE_TAG=sha-<last good> scripts/aws/deploy.sh      # all three services move to that release together
 ```
 
-Repeat for `data-access` if it was part of the release.
+ECS also rolls back by itself if a new release never becomes healthy (deployment circuit breaker), so a release that fails its health checks undoes itself; the alarm catches one that starts but answers with errors. For a bad *secret* (e.g. a mis-rotated service-token secret), fix the value in Secrets Manager and restart: `aws ecs update-service --cluster claimsense --service <api|data-access|console> --force-new-deployment`.
 
 **Verify**: all three must hold:
-1. `make smoke` passes (8/8).
-2. Grafana (or CloudWatch): error rate back under 5%.
+1. `make smoke` passes (8/8). On AWS: sign in to the console, open a claim and get a decision.
+2. Grafana (or the CloudWatch dashboard `claimsense-operations`): error rate back under 5%.
 3. Alarm `ClaimSenseHighErrorRate` back to **inactive / OK**.
 
 That point is "verified recovery". Record its time in the incident report (template: `docs/milestone-5/incident-drill/incident-report.md`).
